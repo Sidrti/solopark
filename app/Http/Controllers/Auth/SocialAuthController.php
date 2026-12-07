@@ -38,6 +38,11 @@ class SocialAuthController extends Controller
                 ->first();
 
             if ($user) {
+                if ($user->parking_setup_pending) {
+                    return redirect()->route('parking-account.link')
+                        ->with('status', 'Finish setting up your SoloPark account before signing in with Google.');
+                }
+
                 // Update google_id if not already set (e.g. user registered manually with same email)
                 if (!$user->google_id) {
                     $user->update([

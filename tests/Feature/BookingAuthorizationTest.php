@@ -1,0 +1,331 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BookingCheckout as Checkout;
+use App\Models\ParkingSpot;
+use App\Models\User;
+use App\Services\BookingPayments;
+use App\Services\BrevoService;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Mockery\MockInterface;
+use Stripe\Exception\ApiConnectionException;
+use Stripe\PaymentIntent;
+use Tests\TestCase;
+
+class BookingAuthorizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private MockInterface $payments;
+    private MockInterface $brevo;
+    private User $driver;
+    private User $host;
+    private array $input;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        $this->freezeTime();
+        $this->payments = $this->mock(BookingPayments::class);
+        $this->brevo = $this->mock(BrevoService::class);
+        $this->driver = User::factory()->create();
+        $this->host = User::factory()->create();
+        $spot = ParkingSpot::create([
+            'user_id' => $this->host->id, 'title' => 'Near the station', 'address' => '22 Private Lane',
+            'city' => 'Toronto', 'parking_type' => 'Driveway', 'price_hourly' => 10,
+            'price_daily' => 12, 'price_monthly' => 100, 'is_active' => true, 'is_approved' => true,
+            'is_24_7' => true, 'contact_number' => '(416) 555-0123',
+        ]);
+        $vehicle = $this->driver->vehicles()->create(['license_plate' => 'TEST 123', 'make_model' => 'Test car']);
+        $this->input = [
+            'checkout_id' => (string) Str::uuid(), 'spot_id' => $spot->id, 'vehicle_id' => $vehicle->id,
+            'mobile_number' => '(416) 555-0100', 'spaces_count' => 1, 'amount_cents' => 1280,
+            'type' => 'one-time', 'timezone' => 'America/Toronto',
+            'start_time' => now()->addHour()->toIso8601String(), 'end_time' => now()->addHours(2)->toIso8601String(),
+        ];
+    }
+
+    public function test_host_approval_captures_once_and_reveals_the_address(): void
+    {
+        config(['services.brevo.local_sms_recipient' => '+91 98765 43210']);
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $booking = $checkout->bookings()->sole();
+        $this->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
+            ->where('booking.status', Checkout::PENDING_HOST)->where('spot.address', 'Toronto')->where('spot.owner', null));
+
+        $this->post(route('logout'));
+        $url = $this->hostLink($checkout);
+        $this->get($url)->assertInertia(fn ($page) => $page->where('canRespond', true));
+        $this->post($url.'&tampered=1', ['decision' => 'yes'])->assertForbidden();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('capture')->once()->andReturn($this->intent('succeeded'));
+        $this->payments->shouldNotReceive('cancel');
+        $this->expectConfirmationEmails();
+
+        $this->post($url, ['decision' => 'yes'])->assertRedirect($url);
+        $this->post($url, ['decision' => 'no'])->assertRedirect($url);
+        $this->assertSame(Checkout::CONFIRMED, $checkout->fresh()->status);
+        $this->actingAs($this->driver)->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
+            ->where('booking.status', Checkout::CONFIRMED)->where('booking.checkout_total', 12.8)
+            ->where('spot.address', '22 Private Lane, Toronto'));
+    }
+
+    public function test_local_host_sms_uses_the_configured_indian_recipient_and_sender(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->app->instance('env', 'local');
+        config([
+            'services.brevo.key' => 'test-key',
+            'services.brevo.local_sms_recipient' => '+91 98765 43210',
+            'services.brevo.local_sms_sender' => 'TESTIN',
+        ]);
+        URL::forceRootUrl('http://localhost:8010');
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.brevo.com/v3/transactionalSMS/send' => Http::response(['messageId' => 123456], 201),
+            'https://api.brevo.com/v3/transactionalSMS/statistics/events*' => Http::sequence()
+                ->push(['events' => [
+                    ['messageId' => '123456', 'event' => 'sent'],
+                    ['messageId' => '123457', 'event' => 'hardBounce'],
+                ]])->push(['events' => [['messageId' => '123456', 'event' => 'hardBounce']]]),
+        ]);
+        $this->brevo = $this->partialMock(BrevoService::class);
+        $this->expectHostFallbackEmail();
+
+        $checkout = $this->prepare();
+        $this->authorize($checkout);
+
+        Http::assertSent(fn ($request) => $request['recipient'] === '919876543210'
+            && $request['sender'] === 'TESTIN'
+            && str_contains($request['content'], 'http://localhost:8010/booking-response/')
+            && ! isset($request['webUrl']));
+        $this->assertSame('123456', $checkout->fresh()->sms_message_id);
+
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        $this->assertNull($checkout->fresh()->host_emailed_at);
+
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        $this->assertTrue($checkout->fresh()->sms_failed);
+        $this->assertNotNull($checkout->fresh()->host_emailed_at);
+
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        Http::assertSentCount(3);
+    }
+
+    public function test_sms_rejection_falls_back_to_email_and_host_decline_releases_the_hold(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms(null);
+        $this->expectHostFallbackEmail();
+        $this->authorize($checkout);
+
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('cancel')->once()->andReturn($this->intent('canceled'));
+        $this->payments->shouldNotReceive('capture');
+        $this->expectCancellationEmail();
+
+        $this->post($this->hostLink($checkout), ['decision' => 'no'])->assertRedirect();
+        $this->assertSame(Checkout::CANCELLED, $checkout->fresh()->status);
+        $this->assertSame('declined', $checkout->fresh()->release_reason);
+        $this->assertSame(Checkout::CANCELLED, $checkout->bookings()->sole()->status);
+    }
+
+    public function test_delivery_failure_callback_falls_back_to_email_once(): void
+    {
+        $checkout = $this->prepare();
+        $callback = null;
+        $this->brevo->shouldReceive('sendSms')->once()->andReturnUsing(function ($phone, $text, $url) use (&$callback) {
+            $callback = $url;
+
+            return '123456';
+        });
+        $this->authorize($checkout);
+
+        $this->expectHostFallbackEmail();
+        $payload = ['messageId' => 123456, 'msg_status' => 'hard_bounce'];
+        $this->postJson($callback.'&invalid=1', $payload)->assertForbidden();
+        $this->postJson($callback, ['messageId' => 987, 'msg_status' => 'hard_bounce'])->assertNoContent();
+        $this->assertNull($checkout->fresh()->host_emailed_at);
+        $this->postJson($callback, $payload)->assertNoContent();
+        $this->postJson($callback, $payload)->assertNoContent();
+        $this->assertNotNull($checkout->fresh()->host_emailed_at);
+    }
+
+    public function test_scheduler_releases_a_timed_out_request_and_a_late_yes_cannot_charge_it(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $url = $this->hostLink($checkout);
+        $this->travel(16)->minutes();
+
+        $this->payments->shouldReceive('retrieve')->twice()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('cancel')->once()->andReturn($this->intent('canceled'));
+        $this->payments->shouldNotReceive('capture');
+        $this->expectCancellationEmail();
+
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        $this->post($url, ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame('expired', $checkout->fresh()->release_reason);
+        $this->assertSame(Checkout::CANCELLED, $checkout->fresh()->status);
+    }
+
+    public function test_scheduler_finishes_an_approved_payment_after_a_connection_error(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $this->payments->shouldReceive('retrieve')->twice()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('capture')->once()->andThrow(new ApiConnectionException('Mocked Stripe timeout'));
+        $this->payments->shouldReceive('capture')->once()->andReturn($this->intent('succeeded'));
+        $this->expectConfirmationEmails();
+
+        $this->post($this->hostLink($checkout), ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(Checkout::CAPTURE_PENDING, $checkout->fresh()->status);
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        $this->assertSame(Checkout::CONFIRMED, $checkout->fresh()->status);
+    }
+
+    public function test_signed_stripe_event_starts_host_confirmation_without_a_browser_callback(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        config(['services.stripe.webhook_secret' => 'test-booking-secret']);
+        $body = json_encode(['type' => 'payment_intent.amount_capturable_updated', 'data' => ['object' => ['id' => $checkout->payment_intent_id]]]);
+        $timestamp = time();
+        $hash = hash_hmac('sha256', $timestamp.'.'.$body, config('services.stripe.webhook_secret'));
+        $path = '/webhooks/stripe/bookings';
+
+        $this->call('POST', $path, [], [], [], ['HTTP_STRIPE_SIGNATURE' => 'invalid'], $body)->assertBadRequest();
+        $this->call('POST', $path, [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$hash}"], $body)->assertNoContent();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+    }
+
+    public function test_checkout_rejects_an_altered_price_and_someone_elses_vehicle(): void
+    {
+        $this->payments->shouldNotReceive('create');
+        $this->actingAs($this->driver)->postJson(route('bookings.payment-intent'), array_replace($this->input, ['amount_cents' => 50]))
+            ->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $this->actingAs($this->host)->postJson(route('bookings.payment-intent'), $this->input)
+            ->assertUnprocessable()->assertJsonValidationErrors('vehicle_id');
+        $this->assertDatabaseCount('booking_checkouts', 0);
+    }
+
+    public function test_recurring_reservation_authorizes_and_confirms_all_sessions_together(): void
+    {
+        $start = now('America/Toronto')->addDays(2);
+        $end = $start->copy()->addDay();
+        $this->input = array_replace($this->input, [
+            'type' => 'recurring', 'amount_cents' => 3100,
+            'start_time' => null, 'end_time' => null,
+            'startDate' => $start->toDateString(), 'endDate' => $end->toDateString(),
+            'startTime' => '18:00', 'endTime' => '06:00', 'days' => $start->format('D').','.$end->format('D'),
+        ]);
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $this->assertSame(2, $checkout->bookings()->where('status', Checkout::PENDING_HOST)->count());
+        $this->assertSame(31.0, (float) $checkout->bookings()->sum('total_price'));
+
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('capture')->once()->andReturn($this->intent('succeeded'));
+        $this->expectConfirmationEmails();
+        $this->post($this->hostLink($checkout), ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(2, $checkout->bookings()->where('status', Checkout::CONFIRMED)->count());
+    }
+
+    public function test_monthly_parking_starting_today_begins_after_confirmation(): void
+    {
+        $today = now('America/Toronto');
+        $this->input = array_replace($this->input, [
+            'type' => 'monthly', 'amount_cents' => 15131,
+            'start_time' => null, 'end_time' => null,
+            'startDate' => $today->toDateString(), 'endDate' => $today->copy()->addDays(30)->toDateString(),
+        ]);
+
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $this->assertTrue($checkout->fresh()->starts_on_confirmation);
+        $this->travel(2)->minutes();
+
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('capture')->once()->andReturn($this->intent('succeeded'));
+        $this->expectConfirmationEmails();
+        $this->post($this->hostLink($checkout), ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(now()->toDateTimeString(), $checkout->bookings()->sole()->start_time->toDateTimeString());
+    }
+
+    private function prepare(): Checkout
+    {
+        $this->payments->shouldReceive('create')->once()->andReturn($this->intent('requires_payment_method'));
+        $this->actingAs($this->driver)->postJson(route('bookings.payment-intent'), $this->input)->assertOk();
+        $checkout = Checkout::findOrFail($this->input['checkout_id']);
+        $this->assertSame(Checkout::AWAITING_PAYMENT, $checkout->status);
+
+        return $checkout;
+    }
+
+    private function authorize(Checkout $checkout): void
+    {
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->post(route('bookings.store'), ['checkout_id' => $checkout->id])->assertRedirect();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+    }
+
+    private function hostLink(Checkout $checkout): string
+    {
+        return URL::temporarySignedRoute('bookings.host-response', $checkout->fresh()->expires_at, ['checkout' => $checkout->id]);
+    }
+
+    private function intent(string $status): PaymentIntent
+    {
+        return PaymentIntent::constructFrom([
+            'id' => 'pi_booking_test', 'client_secret' => 'pi_booking_test_secret_mock', 'status' => $status,
+            'capture_method' => 'manual', 'currency' => 'cad',
+            'amount_capturable' => $status === 'requires_capture' ? $this->input['amount_cents'] : 0,
+            'amount_received' => $status === 'succeeded' ? $this->input['amount_cents'] : 0,
+        ]);
+    }
+
+    private function expectSms(?string $messageId = '123456'): void
+    {
+        $this->brevo->shouldReceive('sendSms')->once()->withArgs(fn ($phone, $message, $callback) => $phone === '14165550123'
+            && str_contains($message, '/booking-response/') && str_contains($callback, '/webhooks/brevo/booking-sms/'))->andReturn($messageId);
+    }
+
+    private function expectHostFallbackEmail(): void
+    {
+        $this->brevo->shouldReceive('sendEmail')->once()
+            ->withArgs(fn ($to, $subject, $html) => $to === $this->host->email && str_contains($html, 'Review the parking dates and respond'))
+            ->andReturn(true);
+    }
+
+    private function expectConfirmationEmails(): void
+    {
+        $amount = number_format($this->input['amount_cents'] / 100, 2);
+        $this->brevo->shouldReceive('sendEmail')->once()
+            ->withArgs(fn ($to, $subject, $html) => $to === $this->driver->email && str_contains($html, 'charged CA$'.$amount))->andReturn(true);
+        $this->brevo->shouldReceive('sendEmail')->once()
+            ->with($this->host->email, 'New reservation for your listing - SoloPark', \Mockery::type('string'))->andReturn(true);
+    }
+
+    private function expectCancellationEmail(): void
+    {
+        $this->brevo->shouldReceive('sendEmail')->once()
+            ->withArgs(fn ($to, $subject, $html) => $to === $this->driver->email && str_contains($html, 'released the card authorization'))
+            ->andReturn(true);
+    }
+}

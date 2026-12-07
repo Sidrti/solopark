@@ -24,18 +24,19 @@ class BookingsTable
                     ->sortable(),
                 TextColumn::make('spot.title')->searchable()->sortable(),
                 TextColumn::make('total_price')
-                    ->formatStateUsing(fn ($state) => 'CA$ ' . number_format($state, 0))
+                    ->formatStateUsing(fn ($state) => 'CA$ '.number_format($state, 2))
                     ->sortable(),
                 TextColumn::make('manual_payout_estimate')
                     ->label('Host payout estimate')
-                    ->state(fn ($record) => (float) $record->subtotal * (1 - config('parking.host_deduction_percentage') / 100))
+                    ->state(fn ($record) => $record->status === 'confirmed'
+                        ? (float) $record->subtotal * (1 - config('parking.host_deduction_percentage') / 100) : null)
                     ->formatStateUsing(fn ($state) => 'CA$ ' . number_format($state, 2))
                     ->tooltip('Manual payout estimate after host deduction; no automatic payout.'),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'confirmed' => 'success',
-                        'pending' => 'warning',
+                        'pending', 'pending_host', 'awaiting_payment' => 'warning',
                         'cancelled' => 'danger',
                         default => 'gray',
                     }),

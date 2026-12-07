@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        //
+        $middleware->preventRequestForgery(except: ['webhooks/stripe/bookings', 'webhooks/brevo/booking-sms/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\BookingHostResponseController;
+use App\Http\Controllers\BookingWebhooksController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -46,6 +48,13 @@ Route::get('/spot/{id}', [App\Http\Controllers\ParkingSpotController::class, 'sh
 
 Route::get('/spot/{id}/book', [App\Http\Controllers\ParkingSpotController::class, 'book'])->middleware(['auth', 'verified'])->name('spot-book');
 
+Route::get('/booking-response/{checkout}', [BookingHostResponseController::class, 'show'])
+    ->middleware('throttle:30,1')->name('bookings.host-response');
+Route::post('/booking-response/{checkout}', [BookingHostResponseController::class, 'store'])->middleware('throttle:15,1');
+Route::post('/webhooks/stripe/bookings', [BookingWebhooksController::class, 'stripe']);
+Route::post('/webhooks/brevo/booking-sms/{checkout}', [BookingWebhooksController::class, 'brevoSms'])
+    ->middleware('signed')->name('webhooks.brevo-booking-sms');
+
 // Dashboard route removed
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -57,7 +66,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Bookings
     Route::get('/my-bookings', [App\Http\Controllers\BookingController::class, 'history'])->name('bookings.history');
     Route::post('/bookings', [App\Http\Controllers\BookingController::class, 'store'])->name('bookings.store');
-    Route::post('/bookings/payment-intent', [App\Http\Controllers\BookingController::class, 'createPaymentIntent'])->name('bookings.payment-intent');
+    Route::post('/bookings/payment-intent', [App\Http\Controllers\BookingController::class, 'createPaymentIntent'])
+        ->middleware('throttle:10,1')->name('bookings.payment-intent');
+    Route::get('/booking-payment-return/{checkout}', [App\Http\Controllers\BookingController::class, 'paymentReturn'])
+        ->middleware('throttle:10,1')->name('bookings.payment-return');
     Route::get('/bookings/{booking}', [App\Http\Controllers\BookingController::class, 'show'])->name('bookings.show');
 
     // My Listings

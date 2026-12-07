@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ref, computed, onMounted, nextTick } from 'vue';
+import { ref, shallowRef, computed, onMounted } from 'vue';
 import { loadStripe } from '@stripe/stripe-js';
 import Navbar from '@/Components/Navbar.vue';
 
@@ -79,97 +79,35 @@ const props = defineProps({
 
 const maxSpaces = computed(() => Math.max(1, props.availableSpaces ?? props.totalSpaces ?? props.spot?.total_spaces ?? 1));
 const spacesCount = ref(Math.min(Math.max(1, Number(props.spaces) || 1), maxSpaces.value));
-const isUpdatingSpaces = ref(false);
 
-const stripe = ref(null);
-const elements = ref(null);
-const paymentElement = ref(null);
+const stripe = shallowRef(null);
+const elements = shallowRef(null);
 const stripeError = ref(null);
 const isProcessing = ref(false);
+let checkoutDraft;
 
 onMounted(async () => {
-    stripe.value = await loadStripe(props.stripeKey);
-
-    // We'll initialize elements only after we have the amount, 
-    // but we can't do it yet because we need a clientSecret.
-    // Actually, we can initialize it with the amount if we use server-side creation.
-});
-
-// We need to fetch the clientSecret as soon as the page loads or when details are ready
-const clientSecret = ref(null);
-
-const initPaymentElement = async () => {
     try {
-        const response = await fetch(route('bookings.payment-intent'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                amount: total.value,
-                spot_id: props.spot.id,
-                type: props.type,
-                startDate: props.startDate, endDate: props.endDate,
-                startTime: props.startTimeForm, endTime: props.endTimeForm,
-                days: props.days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                spaces_count: spacesCount.value
-            })
+        stripe.value = await loadStripe(props.stripeKey);
+        if (!stripe.value) throw new Error('Stripe did not load');
+        elements.value = stripe.value.elements({
+            mode: 'payment',
+            amount: Math.round(total.value * 100),
+            currency: 'cad',
+            captureMethod: 'manual',
+            paymentMethodTypes: ['card'],
         });
-        const data = await response.json();
-        if (!response.ok) {
-            stripeError.value = Object.values(data.errors || {}).flat().join(' ') || data.message || 'Unable to prepare payment.';
-            return;
-        }
-        clientSecret.value = data.clientSecret;
-
-        if (paymentElement.value) {
-            try {
-                paymentElement.value.unmount();
-                paymentElement.value.destroy();
-            } catch (e) {}
-            paymentElement.value = null;
-        }
-
-        await nextTick();
-        if (stripe.value && clientSecret.value) {
-            elements.value = stripe.value.elements({ clientSecret: clientSecret.value });
-            paymentElement.value = elements.value.create('payment');
-            paymentElement.value.mount('#payment-element');
-        }
-    } catch (e) {
-        console.error('Error initializing payment element:', e);
-        stripeError.value = 'Failed to load payment system. Please refresh.';
+        elements.value.create('payment').mount('#payment-element');
+    } catch {
+        stripeError.value = 'Unable to load secure payment. Please reload this page.';
     }
-};
-
-const updateSpaces = async (newCount) => {
-    if (newCount < 1 || newCount > maxSpaces.value || newCount === spacesCount.value || isUpdatingSpaces.value) return;
-    isUpdatingSpaces.value = true;
-    spacesCount.value = newCount;
-
-    if (paymentElement.value) {
-        try {
-            paymentElement.value.unmount();
-            paymentElement.value.destroy();
-        } catch (e) {
-            console.error('Error destroying payment element:', e);
-        }
-        paymentElement.value = null;
-    }
-    clientSecret.value = null;
-
-    try {
-        await initPaymentElement();
-    } finally {
-        isUpdatingSpaces.value = false;
-    }
-};
-
-onMounted(() => {
-    // Small delay to ensure the DOM element is ready
-    setTimeout(initPaymentElement, 500);
 });
+
+const updateSpaces = (newCount) => {
+    if (newCount < 1 || newCount > maxSpaces.value || isProcessing.value) return;
+    spacesCount.value = newCount;
+    elements.value?.update({ amount: Math.round(total.value * 100) });
+};
 
 // Form states
 const selectedVehicleId = ref('new');
@@ -233,7 +171,7 @@ const validateMobile = () => {
 
 const confirmBooking = async () => {
     if (isAddingVehicle.value) {
-        alert('Please save your vehicle to your profile before completing the reservation.');
+        alert('Please save your vehicle to your profile before requesting the reservation.');
         return;
     }
 
@@ -246,62 +184,88 @@ const confirmBooking = async () => {
 
     isProcessing.value = true;
     stripeError.value = null;
+    let navigating = false;
 
     try {
-        // 1. Confirm the payment with Stripe
-        const { error, paymentIntent } = await stripe.value.confirmPayment({
-            elements: elements.value,
-            redirect: 'if_required',
-        });
-
-        if (error) {
-            stripeError.value = error.message;
-            isProcessing.value = false;
+        const { error: inputError } = await elements.value.submit();
+        if (inputError) {
+            stripeError.value = inputError.message;
             return;
         }
 
-        if (paymentIntent.status === 'succeeded') {
-            // 2. Finalize the booking on our backend
-            const formData = {
-                spot_id: props.spot.id,
-                vehicle_id: selectedVehicleId.value,
-                mobile_number: mobileNumber.value,
-                spaces_count: spacesCount.value,
-                subtotal: baseCost.value,
-                service_fee: calculatedServiceFee.value,
-                tax: tax.value,
-                gateway_fee: gatewayFee.value,
-                total_price: total.value,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                type: props.type,
-                payment_intent_id: paymentIntent.id
-            };
+        const booking = {
+            spot_id: props.spot.id,
+            vehicle_id: selectedVehicleId.value,
+            mobile_number: mobileNumber.value,
+            spaces_count: spacesCount.value,
+            amount_cents: Math.round(total.value * 100),
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            type: props.type,
+            ...(props.type === 'one-time' ? {
+                start_time: startTime.value.toISOString(),
+                end_time: endTime.value.toISOString(),
+            } : {
+                startDate: props.startDate,
+                endDate: props.endDate,
+                startTime: props.startTimeForm,
+                endTime: props.endTimeForm,
+                days: props.days,
+            }),
+        };
 
-            if (props.type === 'one-time') {
-                formData.start_time = startTime.value.toISOString();
-                formData.end_time = endTime.value.toISOString();
-            } else {
-                formData.startDate = props.startDate;
-                formData.endDate = props.endDate;
-                formData.startTime = props.startTimeForm;
-                formData.endTime = props.endTimeForm;
-                formData.days = props.days;
+        const fingerprint = JSON.stringify(booking);
+        if (checkoutDraft?.fingerprint !== fingerprint) {
+            checkoutDraft = { id: crypto.randomUUID(), fingerprint };
+        }
+        const checkoutId = checkoutDraft.id;
+
+        const response = await fetch(route('bookings.payment-intent'), {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify({ ...booking, checkout_id: checkoutId }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            if (response.status === 409) checkoutDraft = null;
+            stripeError.value = Object.values(data.errors || {}).flat().join(' ') || data.message || 'Unable to prepare the card hold.';
+            return;
+        }
+
+        if (!['requires_capture', 'succeeded'].includes(data.status)) {
+            const { error, paymentIntent } = await stripe.value.confirmPayment({
+                elements: elements.value,
+                clientSecret: data.clientSecret,
+                confirmParams: { return_url: route('bookings.payment-return', checkoutId) },
+                redirect: 'if_required',
+            });
+
+            if (error) {
+                stripeError.value = error.message;
+                return;
             }
 
-            router.post(route('bookings.store'), formData, {
-                onFinish: () => {
-                    isProcessing.value = false;
-                }
-            });
+            if (!['requires_capture', 'processing'].includes(paymentIntent?.status)) {
+                stripeError.value = 'The card hold could not be completed. Please try again.';
+                return;
+            }
         }
-    } catch (e) {
-        console.error('Payment confirmation error:', e);
-        stripeError.value = 'An unexpected error occurred. Please try again.';
-        isProcessing.value = false;
+
+        navigating = true;
+        router.post(route('bookings.store'), { checkout_id: checkoutId }, {
+            onFinish: () => { isProcessing.value = false; },
+        });
+    } catch {
+        stripeError.value = 'Unable to finish the card authorization. Please try again.';
+    } finally {
+        if (!navigating) isProcessing.value = false;
     }
 };
 
-const startTime = ref(props.start ? new Date(props.start) : new Date());
+const startTime = ref(props.start ? new Date(props.start) : new Date(Date.now() + 60 * 60 * 1000));
 const endTime = ref(props.end ? new Date(props.end) : new Date(startTime.value.getTime() + 3 * 60 * 60 * 1000));
 
 const dailyMinutesPerDay = computed(() => {
@@ -397,7 +361,7 @@ const formatDateTimeShort = (date) => {
 
     <div class="min-h-screen bg-gray-50 font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <Navbar :can-login="canLogin" :can-register="canRegister" :is-sticky="true" />
-    <p class="mx-auto max-w-7xl px-6 py-3 text-sm text-gray-600">General area shown. The exact address is provided after successful payment.</p>
+    <p class="mx-auto max-w-7xl px-6 py-3 text-sm text-gray-600">The exact address is provided after the host confirms and payment is complete.</p>
     <p v-if="type === 'recurring'" class="mx-auto max-w-7xl px-6 py-3 text-sm text-blue-800">Your daily parking hours apply on every booked day. Leave at the end of each session, including overnight stays.</p>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
@@ -508,7 +472,7 @@ const formatDateTimeShort = (date) => {
                                 <button
                                     type="button"
                                     @click="updateSpaces(spacesCount - 1)"
-                                    :disabled="spacesCount <= 1 || isUpdatingSpaces"
+                                    :disabled="spacesCount <= 1 || isProcessing"
                                     class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
                                     title="Decrease spaces"
                                 >
@@ -518,7 +482,7 @@ const formatDateTimeShort = (date) => {
                                 <button
                                     type="button"
                                     @click="updateSpaces(spacesCount + 1)"
-                                    :disabled="spacesCount >= maxSpaces || isUpdatingSpaces"
+                                    :disabled="spacesCount >= maxSpaces || isProcessing"
                                     class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
                                     title="Increase spaces"
                                 >
@@ -554,8 +518,7 @@ const formatDateTimeShort = (date) => {
                             </div>
                             <p v-if="mobileError" class="mt-2 text-sm text-red-600 font-medium">{{ mobileError }}</p>
                         </div>
-                        <p class="text-[13px] text-gray-500 mt-2">We'll send your booking confirmation and any access
-                            codes to this number.</p>
+                        <p class="text-[13px] text-gray-500 mt-2">The host can use this number to coordinate access after confirming your reservation.</p>
                     </div>
 
                     <!-- Payment Section -->
@@ -570,7 +533,7 @@ const formatDateTimeShort = (date) => {
                             Payment Method
                         </h2>
 
-                        <div v-if="!clientSecret" class="flex flex-col items-center py-8">
+                        <div v-if="!elements && !stripeError" class="flex flex-col items-center py-8">
                             <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-[#1866ed] mb-4"></div>
                             <p class="text-gray-500 text-sm font-medium">Initializing secure payment...</p>
                         </div>
@@ -654,7 +617,7 @@ const formatDateTimeShort = (date) => {
                                     <button
                                         type="button"
                                         @click="updateSpaces(spacesCount - 1)"
-                                        :disabled="spacesCount <= 1 || isUpdatingSpaces"
+                                        :disabled="spacesCount <= 1 || isProcessing"
                                         class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition bg-white shadow-sm"
                                         title="Decrease spaces"
                                     >
@@ -664,7 +627,7 @@ const formatDateTimeShort = (date) => {
                                     <button
                                         type="button"
                                         @click="updateSpaces(spacesCount + 1)"
-                                        :disabled="spacesCount >= maxSpaces || isUpdatingSpaces"
+                                        :disabled="spacesCount >= maxSpaces || isProcessing"
                                         class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition bg-white shadow-sm"
                                         title="Increase spaces"
                                     >
@@ -682,10 +645,12 @@ const formatDateTimeShort = (date) => {
 
                         <div class="flex justify-between items-center text-[18px] font-extrabold mb-8">
                             <span class="text-gray-900">Total (CAD)</span>
-                            <span class="text-[#1866ed]">CA${{ total.toFixed(0) }}</span>
+                            <span class="text-[#1866ed]">CA${{ total.toFixed(2) }}</span>
                         </div>
 
-                        <button @click="confirmBooking" :disabled="isProcessing || !clientSecret"
+                        <p class="mb-4 text-sm text-gray-600">We’ll place a temporary hold on your card. You’ll be charged only if the host confirms. If the host declines or the request expires, we’ll release the hold.</p>
+
+                        <button @click="confirmBooking" :disabled="isProcessing || !elements"
                             class="w-full flex items-center justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4 disabled:opacity-70 disabled:cursor-not-allowed">
                             <span v-if="isProcessing" class="flex items-center">
                                 <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
@@ -697,11 +662,11 @@ const formatDateTimeShort = (date) => {
                                 </svg>
                                 Processing...
                             </span>
-                            <span v-else>Complete Reservation</span>
+                            <span v-else>Authorize card and request parking</span>
                         </button>
 
                         <p class="text-center text-[12px] text-gray-500 leading-relaxed px-2 font-medium mt-4">
-                            By clicking "Complete Reservation", you agree to Solopark's <Link :href="route('terms')"
+                            By requesting this reservation, you agree to SoloPark’s <Link :href="route('terms')"
                                 class="underline hover:text-gray-800">Terms of Service</Link> and <a href="#"
                                 class="underline hover:text-gray-800">Privacy Policy</a>.
                         </p>

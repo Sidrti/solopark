@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     status: {
@@ -64,5 +64,8 @@ const submit = () => {
                 </PrimaryButton>
             </div>
         </form>
+        <Link :href="route('parking-account.link')" class="mt-4 inline-block text-sm underline">
+            Need a new parking account setup link?
+        </Link>
     </GuestLayout>
 </template>

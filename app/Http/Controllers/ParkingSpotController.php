@@ -13,7 +13,7 @@ class ParkingSpotController extends Controller
     public function userListings()
     {
         $spots = ParkingSpot::where('user_id', Auth::id())
-            ->with(['photos', 'bookings.user'])
+            ->with(['photos', 'bookings' => fn ($query) => $query->where('status', '!=', 'awaiting_payment')->with('user')])
             ->latest()
             ->get()
             ->map(function ($spot) {
@@ -119,7 +119,7 @@ class ParkingSpotController extends Controller
                     WHERE bookings.parking_spot_id = parking_spots.id
                       AND bookings.start_time < ?
                       AND bookings.end_time > ?
-                      AND bookings.status != "cancelled"
+                      AND bookings.status NOT IN (\'cancelled\', \'awaiting_payment\')
                 )) >= ?', [$endUtc, $startUtc, 1]);
             } catch (\Exception $e) {
                 // Ignore parsing errors
@@ -156,7 +156,7 @@ class ParkingSpotController extends Controller
                                 WHERE bookings.parking_spot_id = parking_spots.id
                                   AND bookings.start_time < ?
                                   AND bookings.end_time > ?
-                                  AND bookings.status != "cancelled"
+                                  AND bookings.status NOT IN (\'cancelled\', \'awaiting_payment\')
                             )) >= ?', [$dayEndUtc, $dayStartUtc, 1]);
                         }
                         $current->addDay();
@@ -183,7 +183,7 @@ class ParkingSpotController extends Controller
                     WHERE bookings.parking_spot_id = parking_spots.id
                       AND bookings.start_time < ?
                       AND bookings.end_time > ?
-                      AND bookings.status != "cancelled"
+                      AND bookings.status NOT IN (\'cancelled\', \'awaiting_payment\')
                 )) >= ?', [$endUtc, $startUtc, 1]);
             }
         }
@@ -713,7 +713,7 @@ class ParkingSpotController extends Controller
     public function bookings($id)
     {
         $spot = ParkingSpot::where('user_id', Auth::id())
-            ->with(['bookings.user'])
+            ->with(['bookings' => fn ($query) => $query->where('status', '!=', 'awaiting_payment')->with('user')])
             ->findOrFail($id);
 
         return response()->json($spot->bookings);
@@ -761,7 +761,7 @@ class ParkingSpotController extends Controller
                         $eUtc = $endCarbon->setTimezone('UTC')->toDateTimeString();
 
                         $dayBooked = (int) $spot->bookings()
-                            ->where('status', '!=', 'cancelled')
+                            ->whereNotIn('status', ['cancelled', 'awaiting_payment'])
                             ->where('start_time', '<', $eUtc)
                             ->where('end_time', '>', $sUtc)
                             ->sum('spaces_count');
@@ -779,7 +779,7 @@ class ParkingSpotController extends Controller
             $sUtc = \Carbon\Carbon::parse($request->input('startDate'), $timezone)->setTimezone('UTC')->toDateTimeString();
             $eUtc = \Carbon\Carbon::parse($request->input('endDate'), $timezone)->setTimezone('UTC')->toDateTimeString();
             $bookedSpaces = (int) $spot->bookings()
-                ->where('status', '!=', 'cancelled')
+                ->whereNotIn('status', ['cancelled', 'awaiting_payment'])
                 ->where('start_time', '<', $eUtc)
                 ->where('end_time', '>', $sUtc)
                 ->sum('spaces_count');
@@ -787,7 +787,7 @@ class ParkingSpotController extends Controller
             $sUtc = \Carbon\Carbon::parse($start)->setTimezone('UTC')->toDateTimeString();
             $eUtc = \Carbon\Carbon::parse($end)->setTimezone('UTC')->toDateTimeString();
             $bookedSpaces = (int) $spot->bookings()
-                ->where('status', '!=', 'cancelled')
+                ->whereNotIn('status', ['cancelled', 'awaiting_payment'])
                 ->where('start_time', '<', $eUtc)
                 ->where('end_time', '>', $sUtc)
                 ->sum('spaces_count');

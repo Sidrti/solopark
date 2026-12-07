@@ -38,10 +38,14 @@ return [
     'stripe' => [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_BOOKING_WEBHOOK_SECRET'),
     ],
 
     'brevo' => [
         'key' => env('BREVO_API_KEY'),
+        'sms_sender' => env('BREVO_SMS_SENDER', 'SoloPark'),
+        'local_sms_recipient' => env('BREVO_LOCAL_SMS_RECIPIENT'),
+        'local_sms_sender' => env('BREVO_LOCAL_SMS_SENDER'),
     ],
 
     'google' => [
