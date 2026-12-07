@@ -94,6 +94,7 @@ class ParkingSpotForm
                     ->schema([
                         TextInput::make('price_hourly')
                             ->numeric()
+                            ->type('text')
                             ->prefix('CA$')
                             ->minValue(4)
                             ->label('Hourly Price')
@@ -101,6 +102,7 @@ class ParkingSpotForm
 
                         TextInput::make('price_daily')
                             ->numeric()
+                            ->type('text')
                             ->prefix('CA$')
                             ->minValue(12)
                             ->label('Daily Price')
@@ -109,6 +111,7 @@ class ParkingSpotForm
 
                         TextInput::make('price_monthly_limited')
                             ->numeric()
+                            ->type('text')
                             ->prefix('CA$')
                             ->minValue(45)
                             ->label('Monthly Limited-Hours Parking')
@@ -116,6 +119,7 @@ class ParkingSpotForm
 
                         TextInput::make('price_monthly')
                             ->numeric()
+                            ->type('text')
                             ->prefix('CA$')
                             ->minValue(50)
                             ->label('Monthly Price')
@@ -128,6 +132,7 @@ class ParkingSpotForm
                     ->schema([
                         TextInput::make('service_fee_percentage')
                             ->numeric()
+                            ->type('text')
                             ->suffix('%')
                             ->minValue(0)
                             ->maxValue(100)
@@ -138,6 +143,7 @@ class ParkingSpotForm
 
                         TextInput::make('service_fee_monthly_percentage')
                             ->numeric()
+                            ->type('text')
                             ->suffix('%')
                             ->minValue(0)
                             ->maxValue(100)

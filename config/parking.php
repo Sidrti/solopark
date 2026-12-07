@@ -2,6 +2,7 @@
 
 return [
     'requests_email' => env('PARKING_REQUESTS_EMAIL', 'teron@live.ca'),
+    'host_response_minutes' => max(1, min(60, (int) env('PARKING_HOST_RESPONSE_MINUTES', 15))),
     // Manual payout estimates only; no automatic transfer is made.
     'host_deduction_percentage' => (float) env('HOST_PAYOUT_DEDUCTION_PERCENTAGE', 10),
 ];

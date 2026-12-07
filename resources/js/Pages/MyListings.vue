@@ -61,19 +61,20 @@ const getDurationUnits = (start, end) => {
 
 const calculateTotalEarnings = (bookings) => {
     if (!bookings) return '0';
-    return bookings.reduce((sum, b) => sum + parseFloat(b.total_price || 0), 0).toFixed(0);
+    return bookings.filter(booking => booking.status === 'confirmed')
+        .reduce((sum, booking) => sum + Number(booking.total_price || 0), 0).toFixed(2);
 };
 
 const upcomingBookings = computed(() => {
     if (!selectedSpot.value || !selectedSpot.value.bookings) return [];
     const now = new Date();
-    return selectedSpot.value.bookings.filter(b => new Date(b.start_time) > now);
+    return selectedSpot.value.bookings.filter(b => b.status === 'confirmed' && new Date(b.start_time) > now);
 });
 
 const pastBookings = computed(() => {
     if (!selectedSpot.value || !selectedSpot.value.bookings) return [];
     const now = new Date();
-    return selectedSpot.value.bookings.filter(b => new Date(b.start_time) <= now);
+    return selectedSpot.value.bookings.filter(b => b.status === 'confirmed' && new Date(b.start_time) <= now);
 });
 </script>
 

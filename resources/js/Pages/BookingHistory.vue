@@ -70,7 +70,7 @@ const formatDateTime = (dateString, timezone = null) => {
                                 <div class="flex justify-between items-start mb-2">
                                     <div>
                                         <span class="inline-block px-2.5 py-0.5 bg-blue-100 text-[#1866ed] text-[11px] font-bold rounded-full mb-2 uppercase tracking-wider">
-                                            {{ booking.status }}
+                                            {{ booking.status.replaceAll('_', ' ') }}
                                         </span>
                                         <span v-if="booking.is_recurring" class="inline-block ml-2 px-2.5 py-0.5 bg-purple-100 text-purple-700 text-[11px] font-bold rounded-full mb-2 uppercase tracking-wider">
                                             Recurring
@@ -85,8 +85,8 @@ const formatDateTime = (dateString, timezone = null) => {
                                         </p>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-[13px] text-gray-400 font-bold uppercase tracking-wider mb-1">Total Paid</p>
-                                        <p class="text-xl font-extrabold text-[#1a1a1a]">CA${{ Number(booking.total_price).toFixed(0) }}</p>
+                                        <p class="text-[13px] text-gray-400 font-bold uppercase tracking-wider mb-1">{{ booking.status === 'confirmed' || booking.status === 'cancelled' ? 'Paid' : 'Pending' }}</p>
+                                        <p class="text-xl font-extrabold text-[#1a1a1a]">CA${{ Number(booking.status === 'cancelled' ? 0 : booking.total_price).toFixed(2) }}</p>
                                     </div>
                                 </div>
                                 

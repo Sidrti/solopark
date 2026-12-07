@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'admin_user_ids' => array_map('trim', explode(',', env('ADMIN_USER_IDS', ''))),
 
     /*
     |--------------------------------------------------------------------------

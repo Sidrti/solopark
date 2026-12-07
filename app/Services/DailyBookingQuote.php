@@ -16,7 +16,7 @@ class DailyBookingQuote
             'endDate' => 'required|date_format:Y-m-d|after_or_equal:startDate',
             'startTime' => 'required|date_format:H:i',
             'endTime' => 'required|date_format:H:i',
-            'timezone' => 'required|timezone',
+            'timezone' => 'required|timezone:all_with_bc',
             'days' => ['required', 'regex:/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(,(Mon|Tue|Wed|Thu|Fri|Sat|Sun))*$/'],
             'spaces_count' => 'required|integer|min:1',
         ])->validate();

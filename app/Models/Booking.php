@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Booking extends Model
 {
+    public function checkout(): BelongsTo
+    {
+        return $this->belongsTo(BookingCheckout::class, 'booking_checkout_id');
+    }
+
     protected $fillable = [
         'user_id',
         'parking_spot_id',

@@ -1,25 +1,36 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
 
-const submitted = ref(false);
-const form = useForm({ location: '', parking_type: 'daily', start_date: '', start_time: '',
+const props = defineProps({ submissionId: String, confirmation: String, driverEmailSent: Boolean });
+const page = usePage();
+const signedIn = computed(() => !!page.props.auth.user);
+const submitted = ref(!!props.confirmation);
+const form = useForm({ submission_id: props.submissionId, location: '', parking_type: 'daily', start_date: '', start_time: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, budget: '', name: '', email: '', phone: '' });
 const submit = () => form.post(route('parking-requests.store'), {
     preserveScroll: true,
-    onSuccess: () => { submitted.value = true; form.reset(); },
+    onSuccess: (page) => {
+        if (page.props.confirmation) {
+            submitted.value = true;
+            form.defaults('submission_id', page.props.submissionId);
+            form.reset();
+        }
+    },
 });
-const fields = [
+const fields = computed(() => [
     { key: 'location', label: 'Preferred location or postal code', type: 'text', max: 255 },
     { key: 'start_date', label: 'Required start date', type: 'date' },
     { key: 'start_time', label: 'Required start time (local to you)', type: 'time' },
     { key: 'budget', label: 'Approximate budget (CAD, optional)', type: 'number' },
-    { key: 'name', label: 'Name', type: 'text', max: 255 },
-    { key: 'email', label: 'Email', type: 'email', max: 255 },
+    ...(!signedIn.value ? [
+        { key: 'name', label: 'Name', type: 'text', max: 255 },
+        { key: 'email', label: 'Email', type: 'email', max: 255 },
+    ] : []),
     { key: 'phone', label: 'Phone number', type: 'tel', max: 30 },
-];
+]);
 </script>
 
 <template>
@@ -30,7 +41,12 @@ const fields = [
             <h1 class="text-3xl font-extrabold text-gray-900 mb-3">Request Parking</h1>
             <p class="text-gray-600 mb-6">Can't find parking nearby? Tell us what you need and we'll try to find a suitable host. No payment or booking is required.</p>
             <div v-if="submitted" role="status" class="bg-green-50 text-green-800 rounded-xl p-5">
-                Your request has been sent. Our team will contact you if we find a suitable host.
+                <p>{{ confirmation }}</p>
+                <p v-if="driverEmailSent" class="mt-2">Check your inbox for a message from SoloPark.</p>
+                <p v-else class="mt-2">We couldn’t send you an email about your request.</p>
+                <Link v-if="!signedIn" :href="route('parking-account.link')" class="mt-2 inline-block underline">
+                    Need a new account setup link?
+                </Link>
                 <button class="block mt-4 underline font-semibold" @click="submitted = false">Submit another request</button>
             </div>
             <form v-else @submit.prevent="submit" class="space-y-5">
@@ -49,6 +65,7 @@ const fields = [
                     <p v-if="form.errors[field.key]" class="text-red-600 text-sm">{{ form.errors[field.key] }}</p>
                 </div>
                 <p class="text-sm text-gray-500">Start time zone: {{ form.timezone }}. Your contact details will be used to follow up on this request.</p>
+                <p v-if="!signedIn" class="text-sm text-gray-500">If you’re new to SoloPark, we’ll email you a link to set up your account.</p>
                 <p v-if="form.errors.timezone || form.errors.submission" role="alert" class="text-red-600">{{ form.errors.submission || form.errors.timezone }}</p>
                 <button :disabled="form.processing" class="w-full bg-[#1866ed] text-white py-3 rounded-xl font-bold disabled:opacity-50">{{ form.processing ? 'Sending…' : 'Send parking request' }}</button>
             </form>

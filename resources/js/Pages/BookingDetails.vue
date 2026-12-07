@@ -1,6 +1,6 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, Link, usePoll } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
 
 const props = defineProps({
@@ -17,6 +17,21 @@ const props = defineProps({
         required: true
     }
 });
+
+const statusLabels = {
+    awaiting_payment: 'Checking card authorization',
+    pending_host: 'Waiting for host confirmation',
+    capture_pending: 'Completing payment',
+    release_pending: 'Releasing card hold',
+    confirmed: 'Reservation confirmed',
+    cancelled: 'Reservation cancelled',
+};
+const confirmed = computed(() => props.booking.status === 'confirmed');
+const poll = usePoll(5000, { only: ['booking', 'spot'] }, { autoStart: false });
+watch(() => props.booking.status, (status) => {
+    if (['awaiting_payment', 'pending_host', 'capture_pending', 'release_pending'].includes(status)) poll.start();
+    else poll.stop();
+}, { immediate: true });
 
 const formatDateTime = (dateString) => {
     const date = new Date(dateString);
@@ -60,14 +75,22 @@ const mapsLink = computed(() => {
         <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
             
             <div class="mb-8 text-center sm:text-left">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 mb-4 sm:hidden">
+                <div v-if="confirmed" class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 mb-4 sm:hidden">
                     <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 flex items-center justify-center sm:justify-start">
-                    <svg class="w-8 h-8 text-green-500 mr-3 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                    Reservation Confirmed!
+                    <svg v-if="confirmed" class="w-8 h-8 text-green-500 mr-3 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    {{ statusLabels[booking.status] || 'Reservation details' }}
                 </h1>
                 <p class="text-gray-500 mt-2 text-lg">Booking #{{ String(booking.id).padStart(6, '0') }}</p>
+                <p v-if="booking.status === 'pending_host'" role="status" class="mt-3 text-gray-700">Your card has a temporary hold. The host has until {{ formatDateTime(booking.host_response_expires_at) }} to confirm. If the request expires, we’ll release the hold.</p>
+                <p v-else-if="booking.status === 'release_pending'" role="status" class="mt-3 text-gray-700">We’re cancelling this request and releasing the card hold.</p>
+                <p v-else-if="booking.status === 'cancelled' && booking.checkout_total !== null" role="status" class="mt-3 text-gray-700">
+                    <template v-if="booking.release_reason === 'declined'">The host said the spot was unavailable. </template>
+                    <template v-else-if="booking.release_reason === 'expired'">The request expired. </template>
+                    <template v-else-if="booking.release_reason === 'unavailable'">The spot is no longer available. </template>
+                    You weren’t charged. Your bank may take some time to remove the pending hold.
+                </p>
             </div>
 
             <div class="bg-white rounded-[20px] shadow-sm border border-gray-200 overflow-hidden mb-8">
@@ -76,7 +99,7 @@ const mapsLink = computed(() => {
                     <img :src="spot.image" class="w-full sm:w-[160px] h-[120px] rounded-xl object-cover shadow-sm" alt="Parking Spot">
                     <div class="flex-1 text-center sm:text-left">
                         <span class="inline-block px-3 py-1 bg-blue-100 text-[#1866ed] text-xs font-bold rounded-full mb-3 uppercase tracking-wider">
-                            {{ booking.status }}
+                            {{ booking.status.replaceAll('_', ' ') }}
                         </span>
                         <span v-if="booking.is_recurring" class="inline-block ml-2 px-3 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded-full mb-3 uppercase tracking-wider">
                             Recurring
@@ -89,7 +112,7 @@ const mapsLink = computed(() => {
                             <svg class="w-4 h-4 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                             {{ spot.address }}
                         </p>
-                        <a :href="mapsLink" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-[14px] font-bold text-[#1866ed] hover:text-blue-800 transition-colors bg-blue-50 px-4 py-2 rounded-lg">
+                        <a v-if="confirmed" :href="mapsLink" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-[14px] font-bold text-[#1866ed] hover:text-blue-800 transition-colors bg-blue-50 px-4 py-2 rounded-lg">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
                             Get Directions
                         </a>
@@ -107,7 +130,7 @@ const mapsLink = computed(() => {
                                 </div>
                                 <div>
                                     <p class="text-sm font-medium text-gray-500 mb-1">Start</p>
-                                    <p class="text-base font-bold text-gray-900">{{ formatDateTime(booking.start_time) }}</p>
+                                    <p class="text-base font-bold text-gray-900">{{ booking.starts_on_confirmation ? 'After host confirmation' : formatDateTime(booking.start_time) }}</p>
                                 </div>
                             </div>
                             <div class="ml-5 border-l-2 border-dashed border-gray-200 h-6 my-1"></div>
@@ -137,9 +160,9 @@ const mapsLink = computed(() => {
                             </div>
                         </div>
                         
-                        <hr class="border-gray-100">
+                        <hr v-if="spot.owner" class="border-gray-100">
 
-                        <div>
+                        <div v-if="spot.owner">
                             <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Owner Contact</h3>
                             <div class="flex items-center">
                                 <div class="w-10 h-10 rounded-full bg-[#1866ed] text-white flex items-center justify-center font-bold text-lg mr-4">
@@ -163,8 +186,8 @@ const mapsLink = computed(() => {
                         <hr class="border-gray-200 mb-4">
 
                         <div class="flex justify-between items-center text-xl font-extrabold mb-8">
-                            <span class="text-gray-900">Total Paid</span>
-                            <span class="text-[#1866ed]">CA${{ Number(booking.total_price).toFixed(0) }}</span>
+                            <span class="text-gray-900">{{ confirmed || booking.status === 'cancelled' ? 'Total paid' : (booking.status === 'awaiting_payment' ? 'Requested authorization' : 'Card hold') }}</span>
+                            <span class="text-[#1866ed]">CA${{ Number(booking.status === 'cancelled' ? 0 : (booking.checkout_total ?? booking.total_price)).toFixed(2) }}</span>
                         </div>
                         
                         <div class="text-center">

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\ParkingAccountSetupController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -17,6 +18,15 @@ Route::middleware('guest')->group(function () {
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store']);
+
+    Route::get('parking-account', [ParkingAccountSetupController::class, 'create'])
+        ->name('parking-account.link');
+    Route::post('parking-account', [ParkingAccountSetupController::class, 'resend'])
+        ->middleware('throttle:5,1')->name('parking-account.resend');
+    Route::get('parking-account/{user}', [ParkingAccountSetupController::class, 'create'])
+        ->middleware('throttle:10,1')->name('parking-account.setup');
+    Route::post('parking-account/{user}', [ParkingAccountSetupController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,10 +14,17 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && ! $this->parking_setup_pending
+            && in_array((string) $this->getKey(), config('auth.admin_user_ids', []), true);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -26,6 +35,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'parking_setup_pending' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -63,6 +73,29 @@ class User extends Authenticatable implements MustVerifyEmail
         (new \App\Services\BrevoService())->sendEmail(
             $this->email,
             'Verify Email Address - Solopark',
+            $html
+        );
+    }
+
+    /**
+     * Send the password reset notification using the Brevo API.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = url(route('password.reset', [
+            'token' => $token,
+            'email' => $this->getEmailForPasswordReset(),
+        ], false));
+
+        $html = view('emails.reset_password', [
+            'url' => $url,
+            'user' => $this,
+            'expires' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
+        ])->render();
+
+        (new \App\Services\BrevoService())->sendEmail(
+            $this->email,
+            'Reset Password - Solo Park',
             $html
         );
     }
