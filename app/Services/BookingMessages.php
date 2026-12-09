@@ -80,6 +80,7 @@ class BookingMessages
     {
         $confirmed = $checkout->status === Checkout::CONFIRMED;
         $booking = $checkout->bookings()->with(['user', 'spot.user', 'vehicle'])->orderBy('start_time')->first();
+        $booking?->setRelation('checkout', $checkout);
 
         if (! $checkout->driver_emailed_at && (! $checkout->driver || $this->brevo->sendEmail(
             $checkout->driver->email,

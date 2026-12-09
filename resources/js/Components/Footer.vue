@@ -1,6 +1,8 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import logo1 from '../../images/logo1.jpg';
+
+const appVersion = import.meta.env.VITE_APP_VERSION || '1.0.0';
 </script>
 
 <template>
@@ -64,7 +66,10 @@ import logo1 from '../../images/logo1.jpg';
 
             <!-- Bottom Border & Copyright Info -->
             <div class="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold">
-                <p>© 2025 SoloPark. All rights reserved.</p>
+                <p>
+                    © 2025 SoloPark. All rights reserved.
+                    <span class="ml-1 text-[10px] font-normal text-gray-400">v{{ appVersion }}</span>
+                </p>
                 <p class="flex items-center gap-2 text-gray-500">
                     <img src="https://flagcdn.com/w40/ca.png" srcset="https://flagcdn.com/w80/ca.png 2x" width="28" height="14" alt="Canada" class="rounded-sm opacity-90">
                     <span>Proudly Canadian</span>

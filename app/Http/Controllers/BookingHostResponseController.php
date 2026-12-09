@@ -27,7 +27,9 @@ class BookingHostResponseController extends Controller
             'periods' => $bookings->map(fn ($booking) => [
                 'start' => $checkout->starts_on_confirmation && $checkout->status !== Checkout::CONFIRMED
                     ? 'After confirmation' : $booking->start_time->timezone($timezone)->format('M j, Y, g:i a T'),
-                'end' => $booking->end_time->timezone($timezone)->format('M j, Y, g:i a T'),
+                'end' => $checkout->last_parking_date
+                    ? $checkout->last_parking_date->format('M j, Y').' (through end of day)'
+                    : $booking->end_time->timezone($timezone)->format('M j, Y, g:i a T'),
             ]),
             'responseUrl' => $request->fullUrl(),
         ])->toResponse($request)->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'private, no-store');

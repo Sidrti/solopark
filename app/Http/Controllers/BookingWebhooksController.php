@@ -6,6 +6,7 @@ use App\Models\BookingCheckout as Checkout;
 use App\Services\BookingAuthorizations;
 use App\Services\BookingMessages;
 use App\Services\BrevoService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Webhook;
@@ -27,7 +28,13 @@ class BookingWebhooksController extends Controller
         if (in_array($event->type, ['payment_intent.amount_capturable_updated', 'payment_intent.canceled', 'payment_intent.succeeded'], true)) {
             $checkout = Checkout::where('payment_intent_id', $event->data->object->id)->first();
             if ($checkout) {
-                $authorizations->sync($checkout);
+                $checkout = $authorizations->sync($checkout);
+
+                if ($event->type === 'payment_intent.succeeded' && $checkout->status === Checkout::CONFIRMED && is_int($event->created)) {
+                    $paidAt = CarbonImmutable::createFromTimestampUTC($event->created);
+                    Checkout::whereKey($checkout->id)->where('status', Checkout::CONFIRMED)
+                        ->toBase()->update(['paid_at' => $paidAt]);
+                }
             }
         }
 

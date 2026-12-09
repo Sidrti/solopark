@@ -5,6 +5,7 @@ import Navbar from '@/Components/Navbar.vue';
 import { GoogleMap, CustomMarker, Circle } from 'vue3-google-map';
 
 const props = defineProps({
+    monthlyTimezone: String,
     canLogin: {
         type: Boolean,
     },
@@ -184,6 +185,7 @@ const handleUpdateSearch = () => {
     } else {
         params.startDate = searchStartDate.value;
         params.endDate = searchEndDate.value;
+        if (props.monthlyTimezone) params.timezone = props.monthlyTimezone;
     }
 
     router.get('/search', params);
@@ -349,8 +351,8 @@ const formatDateTimeShort = (dateStr) => {
                                         </div>
                                     </div>
                                     <div class="flex justify-end mt-2 items-center" v-if="spot.is_active">
-                                        <Link :href="route('spot-details', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng })" class="text-[14px] font-bold text-[#1866ed] mr-5 hover:text-blue-800 transition-colors">Details</Link>
-                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng })" class="bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold py-2 px-6 rounded-[8px] transition-colors">Book Now</Link>
+                                        <Link :href="route('spot-details', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="text-[14px] font-bold text-[#1866ed] mr-5 hover:text-blue-800 transition-colors">Details</Link>
+                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold py-2 px-6 rounded-[8px] transition-colors">Book Now</Link>
                                     </div>
                                     <div class="flex justify-end mt-2 items-center" v-else>
                                         <span class="text-[14px] font-bold text-gray-400 mr-5 cursor-not-allowed">Details</span>
