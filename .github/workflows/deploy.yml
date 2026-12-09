@@ -76,6 +76,10 @@ jobs:
             deploy_dir=/home/u478632488/domains/solopark.ca
             archive="$deploy_dir/solopark-release.tar.gz"
             cd "$deploy_dir/public_html"
+            if [ "$(stat -c '%a' .)" = 700 ]; then
+              echo 'Restoring Hostinger web root mode to 755'
+              chmod 755 .
+            fi
             tar --no-overwrite-dir -xzf "$archive"
             test -s public/build/manifest.json
             rm "$archive"
