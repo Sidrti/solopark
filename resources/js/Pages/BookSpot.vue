@@ -5,6 +5,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import Navbar from '@/Components/Navbar.vue';
 
 const props = defineProps({
+    monthlyTimezone: String,
     recurringSubtotal: Number,
     canLogin: {
         type: Boolean,
@@ -199,7 +200,7 @@ const confirmBooking = async () => {
             mobile_number: mobileNumber.value,
             spaces_count: spacesCount.value,
             amount_cents: Math.round(total.value * 100),
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            timezone: props.monthlyTimezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
             type: props.type,
             ...(props.type === 'one-time' ? {
                 start_time: startTime.value.toISOString(),
@@ -366,7 +367,7 @@ const formatDateTimeShort = (date) => {
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
             <button
-                @click="router.visit(route('spot-details', { id: spot.id, type: type, start: start, end: end, startDate: startDate, endDate: endDate, startTime: startTimeForm, endTime: endTimeForm, days: days }))"
+                @click="router.visit(route('spot-details', { id: spot.id, type: type, start: start, end: end, startDate: startDate, endDate: endDate, startTime: startTimeForm, endTime: endTimeForm, days: days, timezone: monthlyTimezone }))"
                 class="flex items-center text-[15px] font-bold text-gray-600 hover:text-gray-900 mb-6 transition">
                 <svg class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

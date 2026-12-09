@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import Navbar from '@/Components/Navbar.vue';
 import Footer from '@/Components/Footer.vue';
+import { addCalendarDays, formatCalendarDate, localCalendarDate } from '@/Utils/calendarDates';
 
 defineProps({
     canLogin: {
@@ -111,33 +112,15 @@ const endDate = ref(new Date(new Date().getTime() + 7 * 24 * 60 * 60 * 1000).toI
 const recurringStartTime = ref('09:00');
 const recurringEndTime = ref('17:00');
 
-const monthlyStartDate = ref(today);
-const monthlyEndDate = ref(new Date(new Date().getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+const monthlyStartDate = ref(localCalendarDate());
+const monthlyDuration = ref(30);
+const monthlyEndDate = computed(() => monthlyStartDate.value
+    ? addCalendarDays(monthlyStartDate.value, monthlyDuration.value)
+    : '');
 
-watch(monthlyStartDate, (newVal) => {
-    if (activeTab.value === 'monthly') {
-        const d = new Date(newVal);
-        d.setDate(d.getDate() + 30);
-        monthlyEndDate.value = d.toISOString().split('T')[0];
-    }
+watch(monthlyStartDate, () => {
+    monthlyDuration.value = 30;
 });
-
-const adjustMonthlyEndDate = (direction) => {
-    const start = new Date(monthlyStartDate.value);
-    const currentEnd = new Date(monthlyEndDate.value);
-    const diffDays = Math.round((currentEnd - start) / (24 * 60 * 60 * 1000));
-    let newDiff = diffDays;
-
-    if (direction === 'up') {
-        newDiff += 30;
-    } else {
-        newDiff = Math.max(30, newDiff - 30);
-    }
-
-    const newEnd = new Date(start);
-    newEnd.setDate(newEnd.getDate() + newDiff);
-    monthlyEndDate.value = newEnd.toISOString().split('T')[0];
-};
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -203,7 +186,10 @@ const handleSearch = () => {
         params.endTime = recurringEndTime.value;
         params.days = recurringDays.value.join(',');
     } else {
-        // Monthly
+        if (!monthlyEndDate.value) {
+            alert('Please select a monthly start date.');
+            return;
+        }
         params.startDate = monthlyStartDate.value;
         params.endDate = monthlyEndDate.value;
     }
@@ -367,20 +353,15 @@ const handleSearch = () => {
                                         <label
                                             class="block text-xs font-semibold text-[#1866ed] mb-1 uppercase tracking-wider">Duration
                                             (Multiples of 30 days)</label>
-                                        <div class="text-[15px] font-bold text-gray-900">
-                                            Ending on: {{ new Date(monthlyEndDate).toLocaleDateString('en-US', {
-                                                month:
-                                                    'short', day: 'numeric', year: 'numeric'
-                                            }) }}
-                                            <span class="text-xs font-medium text-gray-500 ml-2">({{ Math.round((new
-                                                Date(monthlyEndDate) - new Date(monthlyStartDate)) / (24 * 60 * 60 *
-                                                    1000)) }} days)</span>
+                                        <div v-if="monthlyEndDate" class="text-[15px] font-bold text-gray-900">
+                                            Ending on: {{ formatCalendarDate(monthlyEndDate) }}
+                                            <span class="text-xs font-medium text-gray-500 ml-2">({{ monthlyDuration }} days)</span>
                                         </div>
                                     </div>
                                     <div class="flex gap-2">
-                                        <button type="button" @click="adjustMonthlyEndDate('down')"
+                                        <button type="button" @click="monthlyDuration = Math.max(30, monthlyDuration - 30)"
                                             class="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-[#1866ed] hover:text-[#1866ed] transition shadow-sm">-</button>
-                                        <button type="button" @click="adjustMonthlyEndDate('up')"
+                                        <button type="button" @click="monthlyDuration += 30"
                                             class="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-[#1866ed] hover:text-[#1866ed] transition shadow-sm">+</button>
                                     </div>
                                 </div>

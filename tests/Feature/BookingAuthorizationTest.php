@@ -7,6 +7,7 @@ use App\Models\ParkingSpot;
 use App\Models\User;
 use App\Services\BookingPayments;
 use App\Services\BrevoService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -60,7 +61,8 @@ class BookingAuthorizationTest extends TestCase
         $this->authorize($checkout);
         $booking = $checkout->bookings()->sole();
         $this->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
-            ->where('booking.status', Checkout::PENDING_HOST)->where('spot.address', 'Toronto')->where('spot.owner', null));
+            ->where('booking.status', Checkout::PENDING_HOST)->where('booking.paid_at', null)
+            ->where('spot.address', 'Toronto')->where('spot.owner', null));
 
         $this->post(route('logout'));
         $url = $this->hostLink($checkout);
@@ -78,7 +80,21 @@ class BookingAuthorizationTest extends TestCase
         $this->assertSame(Checkout::CONFIRMED, $checkout->fresh()->status);
         $this->actingAs($this->driver)->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
             ->where('booking.status', Checkout::CONFIRMED)->where('booking.checkout_total', 12.8)
+            ->where('booking.paid_at', now()->startOfSecond()->toISOString())
             ->where('spot.address', '22 Private Lane, Toronto'));
+
+        config(['services.stripe.webhook_secret' => 'test-booking-secret']);
+        $paidAt = now()->subSeconds(3)->startOfSecond();
+        $body = json_encode([
+            'type' => 'payment_intent.succeeded',
+            'created' => $paidAt->timestamp,
+            'data' => ['object' => ['id' => $checkout->payment_intent_id]],
+        ]);
+        $timestamp = time();
+        $hash = hash_hmac('sha256', $timestamp.'.'.$body, config('services.stripe.webhook_secret'));
+        $this->call('POST', '/webhooks/stripe/bookings', [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$hash}"], $body)
+            ->assertNoContent();
+        $this->assertSame($paidAt->toISOString(), $checkout->fresh()->paid_at->toISOString());
     }
 
     public function test_local_host_sms_uses_the_configured_indian_recipient_and_sender(): void
@@ -266,6 +282,37 @@ class BookingAuthorizationTest extends TestCase
         $this->expectConfirmationEmails();
         $this->post($this->hostLink($checkout), ['decision' => 'yes'])->assertRedirect();
         $this->assertSame(now()->toDateTimeString(), $checkout->bookings()->sole()->start_time->toDateTimeString());
+    }
+
+    public function test_monthly_link_retains_the_last_parking_date_across_daylight_saving_time(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 11:40:00', 'America/Toronto'));
+        $range = ['type' => 'monthly', 'startDate' => '2026-12-12', 'endDate' => '2027-03-12'];
+        $spot = $this->input['spot_id'];
+
+        $this->get(route('spot-details', ['id' => $spot] + $range))->assertInertia(fn ($page) => $page
+            ->where('startDate', '2026-12-12')->where('endDate', '2027-03-12')
+            ->where('monthlyTimezone', 'America/Toronto'));
+        $this->actingAs($this->driver)->get(route('spot-book', ['id' => $spot] + $range))->assertInertia(fn ($page) => $page
+            ->where('startDate', '2026-12-12')->where('endDate', '2027-03-12')
+            ->where('monthlyTimezone', 'America/Toronto'));
+
+        $this->input = array_replace($this->input, $range, [
+            'start_time' => null, 'end_time' => null, 'amount_cents' => 45392,
+        ]);
+        $checkout = $this->prepare();
+        $booking = $checkout->bookings()->sole();
+        $this->assertSame('2026-12-12 05:00:00', $booking->start_time->toDateTimeString());
+        $this->assertSame('2027-03-13 05:00:00', $booking->end_time->toDateTimeString());
+        $this->expectSms();
+        $this->authorize($checkout);
+
+        $this->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
+            ->where('booking.last_parking_date', '2027-03-12'));
+        $this->get(route('bookings.history'))->assertInertia(fn ($page) => $page
+            ->where('bookings.0.last_parking_date', '2027-03-12'));
+        $this->get($this->hostLink($checkout))->assertInertia(fn ($page) => $page
+            ->where('periods.0.end', 'Mar 12, 2027 (through end of day)'));
     }
 
     private function prepare(): Checkout

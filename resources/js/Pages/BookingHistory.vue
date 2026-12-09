@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import Navbar from '@/Components/Navbar.vue';
+import { formatCalendarDate } from '@/Utils/calendarDates';
 
 const props = defineProps({
     bookings: {
@@ -105,8 +106,8 @@ const formatDateTime = (dateString, timezone = null) => {
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                         </div>
                                         <div>
-                                            <p class="text-gray-400 text-[11px] font-bold tracking-wider uppercase">To</p>
-                                            <p class="font-bold text-gray-700">{{ formatDateTime(booking.end_time, booking.timezone) }}</p>
+                                            <p class="text-gray-400 text-[11px] font-bold tracking-wider uppercase">{{ booking.last_parking_date ? 'Last parking day' : 'To' }}</p>
+                                            <p class="font-bold text-gray-700">{{ booking.last_parking_date ? formatCalendarDate(booking.last_parking_date) : formatDateTime(booking.end_time, booking.timezone) }}</p>
                                         </div>
                                     </div>
                                 </div>

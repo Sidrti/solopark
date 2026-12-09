@@ -4,6 +4,7 @@ import { ref, computed } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
 
 const props = defineProps({
+    monthlyTimezone: String,
     recurringSubtotal: Number,
     canLogin: {
         type: Boolean,
@@ -353,7 +354,7 @@ const formatDateTimeShort = (date) => {
                         </div>
 
                         <button
-                            @click="router.visit(route('spot-book', { id: props.spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, spaces: spacesCount }))"
+                            @click="router.visit(route('spot-book', { id: props.spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, spaces: spacesCount, timezone: props.monthlyTimezone }))"
                             class="w-full flex justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4">
                             Book Now
                         </button>

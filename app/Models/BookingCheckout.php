@@ -26,9 +26,11 @@ class BookingCheckout extends Model
         return [
             'expires_at' => 'immutable_datetime',
             'authorized_at' => 'immutable_datetime',
+            'paid_at' => 'immutable_datetime',
             'amount_cents' => 'integer',
             'session_count' => 'integer',
             'starts_on_confirmation' => 'boolean',
+            'last_parking_date' => 'immutable_date',
             'sms_failed' => 'boolean',
             'host_emailed_at' => 'datetime',
             'driver_emailed_at' => 'datetime',

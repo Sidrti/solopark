@@ -2,6 +2,7 @@
 import { Head, Link, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
+import { formatCalendarDate } from '@/Utils/calendarDates';
 
 const props = defineProps({
     booking: {
@@ -139,8 +140,8 @@ const mapsLink = computed(() => {
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-500 mb-1">End</p>
-                                    <p class="text-base font-bold text-gray-900">{{ formatDateTime(booking.end_time) }}</p>
+                                    <p class="text-sm font-medium text-gray-500 mb-1">{{ booking.last_parking_date ? 'Last parking day' : 'End' }}</p>
+                                    <p class="text-base font-bold text-gray-900">{{ booking.last_parking_date ? formatCalendarDate(booking.last_parking_date) : formatDateTime(booking.end_time) }}</p>
                                 </div>
                             </div>
                         </div>
@@ -180,7 +181,9 @@ const mapsLink = computed(() => {
                     <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 h-fit">
                         <h3 class="text-lg font-bold text-gray-900 mb-6">Payment Summary</h3>
                         
-                        <div class="space-y-4 mb-6">
+                        <div v-if="booking.paid_at" class="flex justify-between gap-4 text-sm text-gray-700 mb-4">
+                            <span>Paid on</span>
+                            <time :datetime="booking.paid_at" class="text-right">{{ formatDateTime(booking.paid_at) }}</time>
                         </div>
 
                         <hr class="border-gray-200 mb-4">

@@ -88,8 +88,10 @@ class ParkingSpotController extends Controller
                 ->latest();
         }
 
-        $timezone = $request->input('timezone', config('app.timezone'));
         $searchType = $request->input('type', 'one-time');
+        $timezone = $searchType === 'monthly'
+            ? $this->monthlyTimezone($request)
+            : $request->input('timezone', config('app.timezone'));
 
         if ($searchType === 'one-time') {
             $query->whereNotNull('price_hourly');
@@ -175,7 +177,7 @@ class ParkingSpotController extends Controller
                 // For monthly, we simply check if there are any overlapping bookings (regardless of one-time/recurring/monthly)
                 // because a monthly booking usually implies 24/7 reservation of the space.
                 $startUtc = \Carbon\Carbon::parse($startDate, $timezone)->setTimezone('UTC')->toDateTimeString();
-                $endUtc = \Carbon\Carbon::parse($endDate, $timezone)->setTimezone('UTC')->toDateTimeString();
+                $endUtc = \Carbon\Carbon::parse($endDate, $timezone)->addDay()->setTimezone('UTC')->toDateTimeString();
 
                 $query->whereRaw('(parking_spots.total_spaces - (
                     SELECT COALESCE(SUM(spaces_count), 0)
@@ -284,6 +286,7 @@ class ParkingSpotController extends Controller
             'spots' => $spots,
             'locationStr' => $locationStr,
             'type' => $searchType,
+            'monthlyTimezone' => $searchType === 'monthly' ? $timezone : null,
             'start' => $start,
             'end' => $end,
             'startDate' => $request->input('startDate'),
@@ -446,6 +449,7 @@ class ParkingSpotController extends Controller
             'canRegister' => \Illuminate\Support\Facades\Route::has('register'),
             'spot' => $formattedSpot,
             'type' => $request->input('type', 'one-time'),
+            'monthlyTimezone' => $request->input('type') === 'monthly' ? $this->monthlyTimezone($request) : null,
             'start' => $start,
             'end' => $end,
             'startDate' => $request->input('startDate'),
@@ -517,6 +521,7 @@ class ParkingSpotController extends Controller
                 : null,
             'spot' => $formattedSpot,
             'type' => $type,
+            'monthlyTimezone' => $type === 'monthly' ? $this->monthlyTimezone($request) : null,
             'start' => $start,
             'end' => $end,
             'startDate' => $startDate,
@@ -729,6 +734,11 @@ class ParkingSpotController extends Controller
         return $quote['subtotal'];
     }
 
+    private function monthlyTimezone(Request $request): string
+    {
+        return $request->validate(['timezone' => 'nullable|timezone:all_with_bc'])['timezone'] ?? 'America/Toronto';
+    }
+
     private function getAvailableSpaces(ParkingSpot $spot, Request $request): int
     {
         $totalSpaces = (int) ($spot->total_spaces ?? 1);
@@ -775,9 +785,9 @@ class ParkingSpotController extends Controller
                 $bookedSpaces = $maxBooked;
             }
         } elseif ($type === 'monthly' && $request->input('startDate') && $request->input('endDate')) {
-            $timezone = $request->input('timezone', config('app.timezone'));
+            $timezone = $this->monthlyTimezone($request);
             $sUtc = \Carbon\Carbon::parse($request->input('startDate'), $timezone)->setTimezone('UTC')->toDateTimeString();
-            $eUtc = \Carbon\Carbon::parse($request->input('endDate'), $timezone)->setTimezone('UTC')->toDateTimeString();
+            $eUtc = \Carbon\Carbon::parse($request->input('endDate'), $timezone)->addDay()->setTimezone('UTC')->toDateTimeString();
             $bookedSpaces = (int) $spot->bookings()
                 ->whereNotIn('status', ['cancelled', 'awaiting_payment'])
                 ->where('start_time', '<', $eUtc)

@@ -32,11 +32,11 @@
                 </div>
                 <div class="detail-row">
                     <span><strong>Starts:</strong></span>
-                    <span>{{ \Carbon\Carbon::parse($booking->start_time)->format('M d, Y - h:i A') }}</span>
+                    <span>{{ $booking->start_time->copy()->timezone($booking->timezone ?? config('app.timezone'))->format('M d, Y - h:i A T') }}</span>
                 </div>
                 <div class="detail-row">
                     <span><strong>Ends:</strong></span>
-                    <span>{{ \Carbon\Carbon::parse($booking->end_time)->format('M d, Y - h:i A') }}</span>
+                    <span>{{ $booking->checkout?->last_parking_date ? $booking->checkout->last_parking_date->format('M d, Y').' (through end of day)' : $booking->end_time->copy()->timezone($booking->timezone ?? config('app.timezone'))->format('M d, Y - h:i A T') }}</span>
                 </div>
                 <div class="detail-row">
                     <span><strong>Vehicle:</strong></span>

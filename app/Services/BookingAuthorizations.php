@@ -42,6 +42,7 @@ class BookingAuthorizations
                 'amount_cents' => $cents,
                 'session_count' => count($periods),
                 'starts_on_confirmation' => $startsOnConfirmation,
+                'last_parking_date' => $data['type'] === 'monthly' ? $data['endDate'] : null,
                 'status' => Checkout::AWAITING_PAYMENT,
                 'expires_at' => now()->addMinutes(15)->min($periods[0][$startsOnConfirmation ? 1 : 0]),
             ]);
@@ -162,6 +163,7 @@ class BookingAuthorizations
             }
 
             $intent = $this->payments->retrieve($checkout);
+            $capturedAt = null;
             if ($checkout->status === Checkout::CAPTURE_PENDING && $intent->status === 'requires_capture') {
                 $first = $checkout->bookings()->orderBy('start_time')->first();
                 if (! $first || $checkout->bookings()->count() !== $checkout->session_count) {
@@ -171,6 +173,7 @@ class BookingAuthorizations
                     $this->release($checkout, 'expired');
                 } else {
                     $intent = $this->payments->capture($checkout);
+                    $capturedAt = now();
                 }
             }
 
@@ -180,6 +183,7 @@ class BookingAuthorizations
 
             if ($intent->status === 'succeeded' && $checkout->status === Checkout::CAPTURE_PENDING
                 && $intent->currency === 'cad' && $intent->amount_received === $checkout->amount_cents) {
+                $checkout->paid_at ??= $capturedAt;
                 $this->finish($checkout, true);
             } elseif ($intent->status === 'canceled') {
                 $this->finish($checkout, false);
