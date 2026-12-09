@@ -20,6 +20,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install PHP build dependencies
+        # Vite imports Ziggy from Composer's vendor directory.
+        run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
+
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
