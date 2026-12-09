@@ -73,10 +73,12 @@ jobs:
           script: |
             set -eu
 
-            cd /home/u478632488/domains/solopark.ca/public_html
-            tar -xzf ../solopark-release.tar.gz
+            deploy_dir=/home/u478632488/domains/solopark.ca
+            archive="$deploy_dir/solopark-release.tar.gz"
+            cd "$deploy_dir/public_html"
+            tar --no-overwrite-dir -xzf "$archive"
             test -s public/build/manifest.json
-            rm ../solopark-release.tar.gz
+            rm "$archive"
 
             composer install --no-dev --optimize-autoloader --no-interaction
 
