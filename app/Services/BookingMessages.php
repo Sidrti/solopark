@@ -50,7 +50,7 @@ class BookingMessages
             $checkout->sms_failed = ! $checkout->sms_message_id;
         }
 
-        if ($checkout->sms_failed && ! $checkout->host_emailed_at && $checkout->host && $this->brevo->sendEmail(
+        if (($checkout->sms_failed || $checkout->host_resend_at) && ! $checkout->host_emailed_at && $checkout->host && $this->brevo->sendEmail(
             $checkout->host->email,
             'Is your parking spot available? - SoloPark',
             view('emails.booking-host-response', ['checkout' => $checkout, 'link' => $link])->render(),

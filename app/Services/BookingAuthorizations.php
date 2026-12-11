@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingCheckout as Checkout;
 use App\Models\ParkingSpot;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Stripe\PaymentIntent;
@@ -82,7 +83,7 @@ class BookingAuthorizations
                 $this->finish($checkout, false);
             } elseif ($checkout->status === Checkout::AWAITING_PAYMENT && $intent?->status === 'requires_capture') {
                 $this->hold($checkout, $intent);
-            } elseif (! $checkout->expires_at->isFuture()) {
+            } elseif (! ($checkout->hold_expires_at ?? $checkout->expires_at)->isFuture()) {
                 $this->release($checkout, 'expired');
             }
         });
@@ -90,20 +91,21 @@ class BookingAuthorizations
         return $this->process($checkout);
     }
 
-    public function respond(Checkout $checkout, bool $available): Checkout
+    public function respond(Checkout $checkout, bool $available, int $linkExpiresAt): Checkout
     {
-        DB::transaction(function () use ($checkout, $available) {
+        DB::transaction(function () use ($checkout, $available, $linkExpiresAt) {
             $checkout = Checkout::lockForUpdate()->findOrFail($checkout->id);
             if ($checkout->status !== Checkout::PENDING_HOST) {
                 return;
             }
 
-            if (! $checkout->expires_at->isFuture()) {
+            if (! ($checkout->hold_expires_at ?? $checkout->expires_at)->isFuture()) {
                 $this->release($checkout, 'expired');
+            } elseif ($checkout->expires_at->timestamp !== $linkExpiresAt || ! $checkout->expires_at->isFuture()) {
+                return;
             } elseif (! $available) {
                 $this->release($checkout, 'declined');
-            } elseif (! $checkout->spot?->is_active || ! $checkout->spot->is_approved || $checkout->spot->user_id !== $checkout->host_id
-                || $checkout->bookings()->count() !== $checkout->session_count) {
+            } elseif (! $this->canConfirm($checkout)) {
                 $this->release($checkout, 'unavailable');
             } else {
                 $checkout->update(['status' => Checkout::CAPTURE_PENDING]);
@@ -113,9 +115,51 @@ class BookingAuthorizations
         return $this->process($checkout);
     }
 
+    public function resendHostRequest(Checkout $checkout): ?Checkout
+    {
+        $reopened = DB::transaction(function () use ($checkout): bool {
+            $checkout = Checkout::lockForUpdate()->findOrFail($checkout->id);
+            if (! $checkout->canResendHostRequest() || ! $this->canConfirm($checkout)) {
+                return false;
+            }
+
+            $intent = $this->payments->retrieve($checkout);
+            if ($intent->status === 'canceled') {
+                $this->finish($checkout, false);
+            }
+
+            if ($intent->status !== 'requires_capture' || $intent->currency !== 'cad'
+                || $intent->amount_capturable !== $checkout->amount_cents || ! $checkout->hold_expires_at->isFuture()) {
+                return false;
+            }
+
+            $checkout->update([
+                'expires_at' => now()->addMinutes(config('parking.host_response_minutes'))->min($checkout->hold_expires_at),
+                'host_resend_at' => now(),
+                'sms_message_id' => null,
+                'sms_failed' => false,
+                'host_emailed_at' => null,
+            ]);
+
+            return true;
+        });
+
+        return $reopened ? $this->process($checkout)->refresh() : null;
+    }
+
+    private function canConfirm(Checkout $checkout): bool
+    {
+        $spot = $checkout->spot;
+
+        return $checkout->user_id && $spot?->is_active && $spot->is_approved && ! $spot->dummy
+            && $spot->user_id === $checkout->host_id
+            && $checkout->bookings()->count() === $checkout->session_count;
+    }
+
     private function hold(Checkout $checkout, PaymentIntent $intent): void
     {
-        $checkout->authorized_at = now();
+        $charge = $intent->latest_charge ?? null;
+        $checkout->authorized_at = isset($charge->created) ? Carbon::createFromTimestampUTC($charge->created) : now();
         $spot = ParkingSpot::lockForUpdate()->find($checkout->parking_spot_id);
         $bookings = $checkout->bookings()->orderBy('start_time')->get();
         $first = $bookings->first();
@@ -142,9 +186,21 @@ class BookingAuthorizations
             }
         }
 
-        $checkout->status = Checkout::PENDING_HOST;
-        $checkout->expires_at = now()->addMinutes(config('parking.host_response_minutes'))
+        $holdExpiresAt = $checkout->authorized_at->addHours(24)
             ->min($checkout->starts_on_confirmation ? $first->end_time : $first->start_time);
+        $captureBefore = $charge->payment_method_details->card->capture_before ?? null;
+        if ($captureBefore !== null) {
+            $holdExpiresAt = $holdExpiresAt->min(Carbon::createFromTimestampUTC($captureBefore));
+        }
+
+        if (! $holdExpiresAt->isFuture()) {
+            $this->release($checkout, 'expired');
+            return;
+        }
+
+        $checkout->status = Checkout::PENDING_HOST;
+        $checkout->hold_expires_at = $holdExpiresAt;
+        $checkout->expires_at = $checkout->authorized_at->addMinutes(config('parking.host_response_minutes'))->min($holdExpiresAt);
         $checkout->save();
         $checkout->bookings()->update(['status' => Checkout::PENDING_HOST]);
     }
@@ -168,7 +224,8 @@ class BookingAuthorizations
                 $first = $checkout->bookings()->orderBy('start_time')->first();
                 if (! $first || $checkout->bookings()->count() !== $checkout->session_count) {
                     $this->release($checkout, 'unavailable');
-                } elseif ((! $checkout->starts_on_confirmation && $first->start_time->isPast())
+                } elseif (($checkout->hold_expires_at && ! $checkout->hold_expires_at->isFuture())
+                    || (! $checkout->starts_on_confirmation && $first->start_time->isPast())
                     || ($checkout->starts_on_confirmation && $first->end_time->isPast())) {
                     $this->release($checkout, 'expired');
                 } else {

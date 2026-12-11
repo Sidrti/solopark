@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,7 @@ class ParkingSpot extends Model
         'additional_points',
         'is_active',
         'is_approved',
+        'review_status',
         'contact_number',
         'dummy',
         'service_fee_percentage',
@@ -48,10 +51,30 @@ class ParkingSpot extends Model
         'price_monthly_limited' => 'decimal:2',
         'is_active' => 'boolean',
         'is_approved' => 'boolean',
+        'is_rejected' => 'boolean',
         'dummy' => 'boolean',
         'service_fee_percentage' => 'decimal:2',
         'service_fee_monthly_percentage' => 'decimal:2',
     ];
+
+    protected function reviewStatus(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => match (true) {
+                $this->is_approved => ParkingSpotReviewStatus::Verified,
+                $this->is_rejected => ParkingSpotReviewStatus::Rejected,
+                default => ParkingSpotReviewStatus::AwaitingAction,
+            },
+            set: fn (ParkingSpotReviewStatus|string $status) => (
+                $status instanceof ParkingSpotReviewStatus ? $status : ParkingSpotReviewStatus::from($status)
+            )->attributes(),
+        );
+    }
+
+    public function scopeWithReviewStatus(Builder $query, ParkingSpotReviewStatus $status): Builder
+    {
+        return $query->where($status->attributes());
+    }
 
     public function user(): BelongsTo
     {

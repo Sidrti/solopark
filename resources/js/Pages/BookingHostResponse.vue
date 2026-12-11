@@ -43,7 +43,7 @@ const respond = (decision) => {
                 <template v-else-if="status === 'capture_pending'">Your confirmation was received. We’re completing the driver’s payment.</template>
                 <template v-else-if="status === 'release_pending'">We’re releasing the driver’s card hold.</template>
                 <template v-else-if="status === 'cancelled'">The request was cancelled and the driver’s card hold was released.</template>
-                <template v-else>The response deadline has passed. This request can no longer be confirmed.</template>
+                <template v-else>This response link has expired. Use the latest link if SoloPark sends you a new one.</template>
             </p>
         </section>
     </main>

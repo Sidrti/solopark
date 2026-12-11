@@ -21,7 +21,7 @@ class BookingPayments
 
     public function retrieve(BookingCheckout $checkout): PaymentIntent
     {
-        return $this->client()->paymentIntents->retrieve($checkout->payment_intent_id);
+        return $this->client()->paymentIntents->retrieve($checkout->payment_intent_id, ['expand' => ['latest_charge']]);
     }
 
     public function capture(BookingCheckout $checkout): PaymentIntent

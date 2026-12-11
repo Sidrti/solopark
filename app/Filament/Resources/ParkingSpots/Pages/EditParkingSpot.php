@@ -10,6 +10,13 @@ class EditParkingSpot extends EditRecord
 {
     protected static string $resource = ParkingSpotResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['review_status'] = $this->getRecord()->review_status->value;
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

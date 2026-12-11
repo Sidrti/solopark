@@ -25,6 +25,8 @@ class BookingCheckout extends Model
     {
         return [
             'expires_at' => 'immutable_datetime',
+            'hold_expires_at' => 'immutable_datetime',
+            'host_resend_at' => 'immutable_datetime',
             'authorized_at' => 'immutable_datetime',
             'paid_at' => 'immutable_datetime',
             'amount_cents' => 'integer',
@@ -35,6 +37,14 @@ class BookingCheckout extends Model
             'host_emailed_at' => 'datetime',
             'driver_emailed_at' => 'datetime',
         ];
+    }
+
+    public function canResendHostRequest(): bool
+    {
+        return $this->status === self::PENDING_HOST
+            && ! $this->expires_at->isFuture()
+            && $this->hold_expires_at?->isFuture()
+            && $this->payment_intent_id !== null;
     }
 
     public function bookings(): HasMany

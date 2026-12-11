@@ -21,7 +21,8 @@ class BookingHostResponseController extends Controller
         return Inertia::render('BookingHostResponse', [
             'listing' => $checkout->spot?->title,
             'status' => $checkout->status,
-            'canRespond' => $checkout->status === Checkout::PENDING_HOST && $checkout->expires_at->isFuture(),
+            'canRespond' => $checkout->status === Checkout::PENDING_HOST && $checkout->expires_at->isFuture()
+                && $checkout->expires_at->timestamp === (int) $request->query('expires'),
             'deadline' => $checkout->expires_at->timezone($timezone)->format('M j, g:i a T'),
             'spaces' => $first?->spaces_count,
             'periods' => $bookings->map(fn ($booking) => [
@@ -41,7 +42,7 @@ class BookingHostResponseController extends Controller
         $data = $request->validate(['decision' => 'required|in:yes,no']);
 
         try {
-            $authorizations->respond($checkout, $data['decision'] === 'yes');
+            $authorizations->respond($checkout, $data['decision'] === 'yes', (int) $request->query('expires'));
         } catch (ApiErrorException $e) {
             report($e);
         }

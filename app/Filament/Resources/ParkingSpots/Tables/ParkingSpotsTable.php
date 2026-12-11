@@ -2,14 +2,17 @@
 
 namespace App\Filament\Resources\ParkingSpots\Tables;
 
+use App\Filament\Resources\ParkingSpots\ParkingSpotResource;
+use App\Models\ParkingSpot;
+use App\Models\ParkingSpotReviewStatus;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -26,6 +29,9 @@ class ParkingSpotsTable
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+                TextColumn::make('review_status')
+                    ->label('Review Status')
+                    ->badge(),
                 TextColumn::make('user.name')
                     ->label('Owner')
                     ->description(fn ($record) => $record->user?->email)
@@ -72,10 +78,6 @@ class ParkingSpotsTable
                     ->boolean()
                     ->label('24/7')
                     ->sortable(),
-                IconColumn::make('is_approved')
-                    ->boolean()
-                    ->label('Approved')
-                    ->sortable(),
                 IconColumn::make('is_active')
                     ->boolean()
                     ->label('Active')
@@ -103,11 +105,6 @@ class ParkingSpotsTable
                         'Covered Lot' => 'Covered Lot',
                         'Backyard' => 'Backyard',
                     ]),
-                TernaryFilter::make('is_approved')
-                    ->label('Approval Status')
-                    ->placeholder('All Listings')
-                    ->trueLabel('Approved')
-                    ->falseLabel('Pending Approval'),
                 TernaryFilter::make('is_active')
                     ->label('Active Status'),
                 TernaryFilter::make('is_24_7')
@@ -118,27 +115,45 @@ class ParkingSpotsTable
                     ->label('Approve')
                     ->icon('heroicon-o-check-badge')
                     ->color('success')
-                    ->visible(fn ($record) => !$record->is_approved)
+                    ->authorize(fn (ParkingSpot $record): bool => ParkingSpotResource::canEdit($record))
+                    ->visible(fn (ParkingSpot $record): bool => $record->review_status === ParkingSpotReviewStatus::AwaitingAction)
                     ->requiresConfirmation()
                     ->modalHeading('Approve Parking Spot')
-                    ->modalDescription('Are you sure you want to approve this parking spot? It will be marked as approved and active for bookings.')
-                    ->action(function ($record) {
-                        $record->update([
-                            'is_approved' => true,
-                            'is_active' => true,
-                        ]);
-                        Notification::make()
-                            ->title('Parking spot approved and activated')
-                            ->success()
-                            ->send();
-                    }),
+                    ->modalDescription('This verifies the spot and activates it for bookings.')
+                    ->successNotificationTitle('Parking spot approved and activated')
+                    ->action(fn (Action $action, ParkingSpot $record) => self::review($action, $record, ParkingSpotReviewStatus::Verified)),
+                Action::make('reject')
+                    ->label('Reject')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->authorize(fn (ParkingSpot $record): bool => ParkingSpotResource::canEdit($record))
+                    ->visible(fn (ParkingSpot $record): bool => $record->review_status === ParkingSpotReviewStatus::AwaitingAction)
+                    ->requiresConfirmation()
+                    ->modalHeading('Reject Parking Spot')
+                    ->modalDescription('This records the rejection and takes the spot out of the review queue.')
+                    ->successNotificationTitle('Parking spot rejected')
+                    ->action(fn (Action $action, ParkingSpot $record) => self::review($action, $record, ParkingSpotReviewStatus::Rejected)),
                 EditAction::make(),
                 DeleteAction::make(),
-            ])
+            ], position: RecordActionsPosition::BeforeCells)
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private static function review(Action $action, ParkingSpot $record, ParkingSpotReviewStatus $status): void
+    {
+        $updated = ParkingSpot::query()
+            ->whereKey($record->getKey())
+            ->withReviewStatus(ParkingSpotReviewStatus::AwaitingAction)
+            ->update($status->attributes() + ['is_active' => $status === ParkingSpotReviewStatus::Verified]);
+
+        if ($updated) {
+            $action->success();
+        } else {
+            $action->failureNotificationTitle('This parking spot has already been reviewed')->failure();
+        }
     }
 }

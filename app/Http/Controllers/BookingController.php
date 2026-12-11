@@ -157,6 +157,8 @@ class BookingController extends Controller
                 'mobile_number' => $booking->mobile_number,
                 'status' => $booking->checkout?->status ?? $booking->status,
                 'host_response_expires_at' => $booking->checkout?->expires_at?->toIso8601String(),
+                'hold_expires_at' => ($booking->checkout?->hold_expires_at ?? $booking->checkout?->expires_at)?->toIso8601String(),
+                'host_response_open' => $booking->checkout?->expires_at?->isFuture(),
                 'release_reason' => $booking->checkout?->release_reason,
                 'timezone' => $booking->timezone,
                 'is_recurring' => $booking->is_recurring,

@@ -134,8 +134,9 @@ const pastBookings = computed(() => {
                             alt="Parking Spot">
                         <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/60 to-transparent">
                             <span v-if="!spot.is_approved"
-                                class="inline-flex items-center backdrop-blur-md bg-amber-500/80 text-white text-[12px] font-bold px-3 py-1 rounded-full uppercase tracking-widest leading-none shadow-sm">
-                                Pending Approval
+                                :class="spot.is_rejected ? 'bg-red-600' : 'bg-amber-600'"
+                                class="inline-flex items-center backdrop-blur-md text-white text-[12px] font-bold px-3 py-1 rounded-full uppercase tracking-widest leading-none shadow-sm">
+                                {{ spot.is_rejected ? 'Rejected' : 'Pending Approval' }}
                             </span>
                             <span v-else :class="[
                                 'inline-flex items-center backdrop-blur-md text-white text-[12px] font-bold px-3 py-1 rounded-full uppercase tracking-widest leading-none',
@@ -224,11 +225,12 @@ const pastBookings = computed(() => {
                     <div class="flex items-center gap-4">
                         <!-- Toggle Switch / Approval Status -->
                         <div v-if="!selectedSpot.is_approved" class="flex items-center gap-2 pr-4 border-r border-gray-100">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border"
+                                :class="selectedSpot.is_rejected ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'">
+                                <svg v-if="!selectedSpot.is_rejected" class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                Pending Admin Approval
+                                {{ selectedSpot.is_rejected ? 'Rejected by Admin' : 'Pending Admin Approval' }}
                             </span>
                         </div>
                         <div v-else class="flex items-center gap-3 pr-4 border-r border-gray-100">
@@ -256,12 +258,11 @@ const pastBookings = computed(() => {
 
                 <!-- Modal Body -->
                 <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8">
-                    <!-- Pending Approval Notice -->
-                    <div v-if="!selectedSpot.is_approved" class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start sm:items-center gap-3 text-amber-900 text-sm">
-                        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>This parking spot is currently pending administrator review and approval. It will become discoverable and ready for bookings once approved by the Solopark team.</span>
+                    <div v-if="!selectedSpot.is_approved" class="p-4 border rounded-2xl text-sm"
+                        :class="selectedSpot.is_rejected ? 'bg-red-50 border-red-200 text-red-900' : 'bg-amber-50 border-amber-200 text-amber-900'">
+                        {{ selectedSpot.is_rejected
+                            ? 'The Solopark team rejected this parking spot. It is unavailable for bookings.'
+                            : 'The Solopark team is reviewing this parking spot. It will be available for bookings once approved.' }}
                     </div>
 
                     <!-- Stats Grid -->

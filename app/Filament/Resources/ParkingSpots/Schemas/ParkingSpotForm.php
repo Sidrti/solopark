@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ParkingSpots\Schemas;
 
+use App\Models\ParkingSpotReviewStatus;
 use App\Models\User;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -34,10 +35,11 @@ class ParkingSpotForm
 
                         Grid::make(3)
                             ->schema([
-                                Toggle::make('is_approved')
-                                    ->label('Admin Approved')
-                                    ->default(true)
-                                    ->helperText('When enabled, this slot is approved for live listing on Solopark.'),
+                                Select::make('review_status')
+                                    ->label('Review Status')
+                                    ->options(ParkingSpotReviewStatus::class)
+                                    ->default(ParkingSpotReviewStatus::Verified->value)
+                                    ->required(),
 
                                 Toggle::make('is_active')
                                     ->label('Listing Active')
