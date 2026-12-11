@@ -229,6 +229,17 @@ const confirmBooking = async () => {
             },
             body: JSON.stringify({ ...booking, checkout_id: checkoutId }),
         });
+
+        if (response.redirected || [401, 419].includes(response.status)) {
+            stripeError.value = 'Your checkout session has ended. Please reload the page and sign in again if prompted.';
+            return;
+        }
+
+        if (!response.headers.get('content-type')?.includes('application/json')) {
+            stripeError.value = 'The payment service returned an unexpected response. Please reload the page and try again.';
+            return;
+        }
+
         const data = await response.json();
         if (!response.ok) {
             if (response.status === 409) checkoutDraft = null;
@@ -649,7 +660,7 @@ const formatDateTimeShort = (date) => {
                             <span class="text-[#1866ed]">CA${{ total.toFixed(2) }}</span>
                         </div>
 
-                        <p class="mb-4 text-sm text-gray-600">We’ll place a temporary hold on your card. You’ll be charged only if the host confirms. If the host declines or the request expires, we’ll release the hold.</p>
+                        <p class="mb-4 text-sm text-gray-600">We’ll place a temporary hold on your card for up to 24 hours while we confirm availability. You’ll be charged only if the host confirms. If the host declines or the request expires, we’ll release the hold.</p>
 
                         <button @click="confirmBooking" :disabled="isProcessing || !elements"
                             class="w-full flex items-center justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4 disabled:opacity-70 disabled:cursor-not-allowed">

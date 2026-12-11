@@ -84,7 +84,11 @@ const mapsLink = computed(() => {
                     {{ statusLabels[booking.status] || 'Reservation details' }}
                 </h1>
                 <p class="text-gray-500 mt-2 text-lg">Booking #{{ String(booking.id).padStart(6, '0') }}</p>
-                <p v-if="booking.status === 'pending_host'" role="status" class="mt-3 text-gray-700">Your card has a temporary hold. The host has until {{ formatDateTime(booking.host_response_expires_at) }} to confirm. If the request expires, we’ll release the hold.</p>
+                <p v-if="booking.status === 'pending_host'" role="status" class="mt-3 text-gray-700">
+                    <template v-if="booking.host_response_open">The host has until {{ formatDateTime(booking.host_response_expires_at) }} to respond to the current request. </template>
+                    <template v-else-if="booking.hold_expires_at !== booking.host_response_expires_at">The host’s response deadline has passed. SoloPark can resend the request. </template>
+                    We’ll release your card hold if the booking is still unconfirmed at {{ formatDateTime(booking.hold_expires_at) }}.
+                </p>
                 <p v-else-if="booking.status === 'release_pending'" role="status" class="mt-3 text-gray-700">We’re cancelling this request and releasing the card hold.</p>
                 <p v-else-if="booking.status === 'cancelled' && booking.checkout_total !== null" role="status" class="mt-3 text-gray-700">
                     <template v-if="booking.release_reason === 'declined'">The host said the spot was unavailable. </template>

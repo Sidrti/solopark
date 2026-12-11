@@ -2,17 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Models\BookingCheckout as Checkout;
 use App\Models\ParkingSpot;
 use App\Models\User;
 use App\Services\BookingPayments;
 use App\Services\BrevoService;
 use Carbon\Carbon;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Mockery\MockInterface;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\PaymentIntent;
@@ -184,7 +187,8 @@ class BookingAuthorizationTest extends TestCase
         $this->expectSms();
         $this->authorize($checkout);
         $url = $this->hostLink($checkout);
-        $this->travel(16)->minutes();
+        $this->assertTrue($checkout->fresh()->hold_expires_at->equalTo(now()->addHour()->startOfSecond()));
+        $this->travel(61)->minutes();
 
         $this->payments->shouldReceive('retrieve')->twice()->andReturn($this->intent('requires_capture'));
         $this->payments->shouldReceive('cancel')->once()->andReturn($this->intent('canceled'));
@@ -194,6 +198,88 @@ class BookingAuthorizationTest extends TestCase
         $this->artisan('bookings:reconcile')->assertSuccessful();
         $this->post($url, ['decision' => 'yes'])->assertRedirect();
         $this->assertSame('expired', $checkout->fresh()->release_reason);
+        $this->assertSame(Checkout::CANCELLED, $checkout->fresh()->status);
+    }
+
+    public function test_overdue_request_can_be_resent_by_admin_and_accepted_before_the_hold_ends(): void
+    {
+        config(['parking.host_response_minutes' => 120]);
+        $this->input['start_time'] = now()->addDays(2)->toIso8601String();
+        $this->input['end_time'] = now()->addDays(2)->addHour()->toIso8601String();
+        $checkout = $this->prepare();
+        $booking = $checkout->bookings()->sole();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $oldLink = $this->hostLink($checkout);
+        $initialDeadline = now()->addHours(2)->startOfSecond();
+        $holdDeadline = now()->addHours(24)->startOfSecond();
+        $this->assertTrue($checkout->fresh()->expires_at->equalTo($initialDeadline));
+        $this->assertTrue($checkout->fresh()->hold_expires_at->equalTo($holdDeadline));
+
+        $admin = User::factory()->create();
+        config(['auth.admin_user_ids' => [(string) $admin->id]]);
+        $action = TestAction::make('resendHostRequest')->table($booking);
+        $this->actingAs($admin)->get('/admin/bookings')->assertOk();
+        Livewire::test(ListBookings::class)->assertActionHidden($action);
+
+        $this->travel(23)->hours();
+        $this->artisan('bookings:reconcile')->assertSuccessful();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+        $this->post($oldLink, ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+
+        $link = URL::temporarySignedRoute('bookings.host-response', $holdDeadline, ['checkout' => $checkout->id]);
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->brevo->shouldReceive('sendSms')->once()
+            ->withArgs(fn ($phone, $message) => $phone === '14165550123' && str_contains($message, $link))
+            ->andReturn('987654');
+        $this->brevo->shouldReceive('sendEmail')->once()
+            ->withArgs(fn ($to, $subject, $html) => $to === $this->host->email && str_contains(html_entity_decode($html), $link))
+            ->andReturn(true);
+        Livewire::test(ListBookings::class)
+            ->filterTable('host_response_overdue')
+            ->assertCanSeeTableRecords([$booking])
+            ->callAction($action)
+            ->assertCanNotSeeTableRecords([$booking]);
+        $this->assertTrue($checkout->fresh()->expires_at->equalTo($holdDeadline));
+
+        $this->get($oldLink)->assertInertia(fn ($page) => $page->where('canRespond', false));
+        $this->post($oldLink, ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
+        $this->get($link)->assertInertia(fn ($page) => $page->where('canRespond', true));
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('capture')->once()->andReturn($this->intent('succeeded'));
+        $this->payments->shouldNotReceive('cancel');
+        $this->expectConfirmationEmails();
+        $this->post($link, ['decision' => 'yes'])->assertRedirect();
+        $this->post($link, ['decision' => 'yes'])->assertRedirect();
+        $this->assertSame(Checkout::CONFIRMED, $checkout->fresh()->status);
+    }
+
+    public function test_stripe_cutoff_limits_the_resend_window_and_releases_the_hold(): void
+    {
+        config(['parking.host_response_minutes' => 120]);
+        $this->input['start_time'] = now()->addDays(2)->toIso8601String();
+        $this->input['end_time'] = now()->addDays(2)->addHour()->toIso8601String();
+        $checkout = $this->prepare();
+        $intent = $this->intent('requires_capture');
+        $cutoff = now()->addHours(3)->startOfSecond();
+        $intent->latest_charge = \Stripe\Charge::constructFrom([
+            'created' => now()->timestamp,
+            'payment_method_details' => ['card' => ['capture_before' => $cutoff->timestamp]],
+        ]);
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($intent);
+        $this->expectSms();
+        $this->post(route('bookings.store'), ['checkout_id' => $checkout->id])->assertRedirect();
+        $this->assertTrue($checkout->fresh()->hold_expires_at->equalTo($cutoff));
+
+        $this->travel(3)->hours();
+        $this->assertFalse($checkout->fresh()->canResendHostRequest());
+        $this->payments->shouldReceive('retrieve')->twice()->andReturn($intent);
+        $this->payments->shouldReceive('cancel')->once()->andReturn($this->intent('canceled'));
+        $this->payments->shouldNotReceive('capture');
+        $this->expectCancellationEmail();
+        $this->artisan('bookings:reconcile')->assertSuccessful();
         $this->assertSame(Checkout::CANCELLED, $checkout->fresh()->status);
     }
 

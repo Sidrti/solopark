@@ -49,6 +49,7 @@ class ParkingSpotController extends Controller
                     'price_monthly_limited' => $spot->price_monthly_limited,
                     'is_active' => $spot->is_active,
                     'is_approved' => (bool) $spot->is_approved,
+                    'is_rejected' => $spot->is_rejected,
                     'total_spaces' => (int) ($spot->total_spaces ?? 1),
                     'service_fee_percentage' => (float) ($spot->service_fee_percentage ?? 10.00),
                     'service_fee_monthly_percentage' => (float) ($spot->service_fee_monthly_percentage ?? 30.00),
