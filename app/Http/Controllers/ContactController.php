@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\ContactUsMail;
+use App\Services\BrevoService;
 
 class ContactController extends Controller
 {
-    public function submit(Request $request)
+    public function submit(Request $request, BrevoService $brevo)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -18,11 +17,13 @@ class ContactController extends Controller
         ]);
 
         $html = view('emails.contact-us', ['contactData' => $validated])->render();
-        (new \App\Services\BrevoService())->sendEmail(
-            'teron@live.ca',
+        if (! $brevo->sendEmail(
+            config('parking.requests_email'),
             'New Contact Inquiry: ' . $validated['subject'],
             $html
-        );
+        )) {
+            return back()->withInput()->withErrors(['message' => 'Your message could not be sent. Please try again.']);
+        }
 
         return back()->with('success', 'Message sent successfully!');
     }

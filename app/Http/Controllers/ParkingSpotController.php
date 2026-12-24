@@ -258,7 +258,7 @@ class ParkingSpotController extends Controller
                 'reviews' => 10,
                 'walk' => $walkMinutes . ' min',
                 'dist' => isset($spot->distance) ? number_format($spot->distance, 1) : '0.0',
-                'price' => $searchType === 'recurring' ? ceil(round($finalPrice, 8)) : round($finalPrice, 0),
+                'price' => ceil(round($finalPrice, 8)),
                 'badge' => $spot->dummy ? 'Booked' : ($searchType === 'monthly' ? 'Monthly' : null),
                 'image' => $firstPhoto ? asset('storage/' . $firstPhoto->image_path) : 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=400',
                 'lat' => $approxLat,

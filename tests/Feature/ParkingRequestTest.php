@@ -19,7 +19,7 @@ class ParkingRequestTest extends TestCase
 
     private function payload(): array
     {
-        return ['location' => 'M5V 2T6', 'parking_type' => 'overnight', 'start_date' => '2026-11-01',
+        return ['location' => 'M5V 2T6', 'parking_type' => 'overnight', 'vehicle_type' => 'SUV', 'start_date' => '2026-11-01',
             'start_time' => '18:00', 'timezone' => 'America/Toronto', 'budget' => null,
             'name' => 'Test Driver', 'email' => 'driver@example.com', 'phone' => '+1 416 555 1234'];
     }
@@ -91,6 +91,13 @@ class ParkingRequestTest extends TestCase
     {
         $this->mock(BrevoService::class)->shouldNotReceive('sendEmail');
         $this->post(route('parking-requests.store'), [])->assertSessionHasErrors(['location', 'name', 'email', 'phone']);
+    }
+
+    public function test_vehicle_type_is_required(): void
+    {
+        $this->mock(BrevoService::class)->shouldNotReceive('sendEmail');
+        $this->post(route('parking-requests.store'), array_replace($this->payload(), ['vehicle_type' => '']))
+            ->assertSessionHasErrors('vehicle_type');
     }
 
     public function test_invalid_timezone_is_rejected(): void

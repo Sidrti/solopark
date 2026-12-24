@@ -54,7 +54,7 @@ class BookingPrice
                 'service_fee' => $fee,
                 'tax' => $tax,
                 'gateway_fee' => $gateway,
-                'total_price' => $subtotal + $fee + $tax + $gateway,
+                'total_price' => ceil(round($subtotal + $fee + $tax + $gateway, 8)),
             ];
         }
 

@@ -3,6 +3,7 @@
 <dl>
     <dt>Request reference</dt><dd>{{ $parkingRequest->id }}</dd>
     <dt>Preferred location or postal code</dt><dd>{{ $details['location'] }}</dd>
+    <dt>Vehicle type</dt><dd>{{ $details['vehicle_type'] ?? 'Not provided' }}</dd>
     <dt>Parking type</dt><dd>{{ ucfirst($details['parking_type']) }}</dd>
     <dt>Required start</dt><dd>{{ $details['start_date'] }} {{ $details['start_time'] }} ({{ $details['timezone'] }})</dd>
     <dt>Approximate budget (CAD)</dt><dd>{{ isset($details['budget']) ? '$'.number_format($details['budget'], 2) : 'Not provided' }}</dd>

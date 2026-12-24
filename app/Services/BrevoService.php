@@ -102,7 +102,7 @@ class BrevoService
         $data = [
             'subject' => $subject,
             'sender' => ['name' => 'Solo Park', 'email' => 'dodap2020@gmail.com'],
-            'replyTo' => ['name' => 'Solo Park', 'email' => 'dodap2020@gmail.com'],
+            'replyTo' => ['name' => 'Solo Park', 'email' => config('parking.requests_email')],
             'to' => [['email' => $to]],
             'htmlContent' => $message,
         ];

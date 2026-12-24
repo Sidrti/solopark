@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, usePoll } from '@inertiajs/vue3';
+import { Head, Link, usePoll, useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import Navbar from '@/Components/Navbar.vue';
 import { formatCalendarDate } from '@/Utils/calendarDates';
@@ -26,6 +26,10 @@ const statusLabels = {
     release_pending: 'Releasing card hold',
     confirmed: 'Reservation confirmed',
     cancelled: 'Reservation cancelled',
+};
+const cancelForm = useForm({});
+const cancelRequest = () => {
+    if (window.confirm('Cancel this pending request and release the card hold?')) cancelForm.post(route('bookings.cancel', props.booking.id));
 };
 const confirmed = computed(() => props.booking.status === 'confirmed');
 const poll = usePoll(5000, { only: ['booking', 'spot'] }, { autoStart: false });
@@ -87,11 +91,12 @@ const mapsLink = computed(() => {
                 <p v-if="booking.status === 'pending_host'" role="status" class="mt-3 text-gray-700">
                     <template v-if="booking.host_response_open">The host has until {{ formatDateTime(booking.host_response_expires_at) }} to respond to the current request. </template>
                     <template v-else-if="booking.hold_expires_at !== booking.host_response_expires_at">The host’s response deadline has passed. SoloPark can resend the request. </template>
-                    We’ll release your card hold if the booking is still unconfirmed at {{ formatDateTime(booking.hold_expires_at) }}.
+                    Confirmation may take up to 24 hours. You can cancel while waiting for host confirmation. We’ll release your card hold if the booking is still unconfirmed at {{ formatDateTime(booking.hold_expires_at) }}.
                 </p>
                 <p v-else-if="booking.status === 'release_pending'" role="status" class="mt-3 text-gray-700">We’re cancelling this request and releasing the card hold.</p>
                 <p v-else-if="booking.status === 'cancelled' && booking.checkout_total !== null" role="status" class="mt-3 text-gray-700">
-                    <template v-if="booking.release_reason === 'declined'">The host said the spot was unavailable. </template>
+                    <template v-if="booking.release_reason === 'driver_cancelled'">You cancelled this request. </template>
+                    <template v-else-if="booking.release_reason === 'declined'">The host said the spot was unavailable. </template>
                     <template v-else-if="booking.release_reason === 'expired'">The request expired. </template>
                     <template v-else-if="booking.release_reason === 'unavailable'">The spot is no longer available. </template>
                     You weren’t charged. Your bank may take some time to remove the pending hold.
@@ -198,6 +203,8 @@ const mapsLink = computed(() => {
                         </div>
                         
                         <div class="text-center">
+                            <button v-if="booking.status === 'pending_host'" type="button" @click="cancelRequest" :disabled="cancelForm.processing" class="block w-full py-3 px-4 mb-3 border border-red-600 rounded-xl font-bold text-red-700 disabled:opacity-50">{{ cancelForm.processing ? 'Cancelling…' : 'Cancel pending request' }}</button>
+                            <p v-if="cancelForm.errors.cancellation" role="alert" class="text-red-700 text-sm mb-3">{{ cancelForm.errors.cancellation }}</p>
                             <Link :href="route('search')" class="block w-full py-3 px-4 border border-[#1866ed] rounded-xl text-[15px] font-bold text-[#1866ed] hover:bg-blue-50 transition-colors">
                                 Find Another Spot
                             </Link>
