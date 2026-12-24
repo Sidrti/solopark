@@ -112,6 +112,22 @@ class BookingController extends Controller
         return redirect()->route('bookings.show', $booking);
     }
 
+    public function cancel(Request $request, Booking $booking, BookingAuthorizations $authorizations)
+    {
+        abort_unless($booking->user_id === $request->user()->id, 404);
+        $checkout = $booking->checkout;
+        abort_unless($checkout && $checkout->user_id === $request->user()->id, 404);
+
+        try {
+            $authorizations->cancelPending($checkout);
+        } catch (ApiErrorException $e) {
+            report($e);
+            return back()->withErrors(['cancellation' => 'We could not release the card hold yet. Please try again or contact support.']);
+        }
+
+        return redirect()->route('bookings.show', $booking);
+    }
+
     public function show(Booking $booking)
     {
         // Ensure user owns this booking

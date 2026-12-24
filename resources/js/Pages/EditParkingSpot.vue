@@ -407,10 +407,6 @@ const updateListing = () => {
                             <input type="checkbox" v-model="form.features.evCharging" class="h-5 w-5 text-[#1866ed] rounded">
                             <span class="ml-2 text-sm font-medium text-gray-700">EV Charging</span>
                         </label>
-                        <label class="flex items-center">
-                            <input type="checkbox" v-model="form.features.disabledAccess" class="h-5 w-5 text-[#1866ed] rounded">
-                            <span class="ml-2 text-sm font-medium text-gray-700">Disabled Access</span>
-                        </label>
                     </div>
                 </div>
 

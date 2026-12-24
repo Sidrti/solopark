@@ -352,13 +352,10 @@ const calculatedServiceFee = computed(() => {
 });
 const tax = computed(() => (baseCost.value + calculatedServiceFee.value) * 0.13);
 const gatewayFee = computed(() => (baseCost.value + calculatedServiceFee.value + tax.value) * 0.03);
-// Round up to the next whole dollar for daily/recurring bookings
+// Round the final price up to the next whole dollar
 const total = computed(() => {
     const raw = baseCost.value + calculatedServiceFee.value + tax.value + gatewayFee.value;
-    if (props.type === 'recurring') {
-        return Math.ceil(Number(raw.toFixed(8)));
-    }
-    return raw;
+    return Math.ceil(Number(raw.toFixed(8)));
 });
 
 const formatDateTimeShort = (date) => {
@@ -660,7 +657,7 @@ const formatDateTimeShort = (date) => {
                             <span class="text-[#1866ed]">CA${{ total.toFixed(2) }}</span>
                         </div>
 
-                        <p class="mb-4 text-sm text-gray-600">We’ll place a temporary hold on your card for up to 24 hours while we confirm availability. You’ll be charged only if the host confirms. If the host declines or the request expires, we’ll release the hold.</p>
+                        <p class="mb-4 text-sm text-gray-600">Confirmation may take up to 24 hours. The host has two hours to respond, and SoloPark may resend the request during the payment hold. You can cancel while awaiting host confirmation. Your card is charged only if the host confirms; otherwise the hold is released.</p>
 
                         <button @click="confirmBooking" :disabled="isProcessing || !elements"
                             class="w-full flex items-center justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4 disabled:opacity-70 disabled:cursor-not-allowed">

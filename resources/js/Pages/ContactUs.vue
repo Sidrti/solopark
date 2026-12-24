@@ -87,6 +87,7 @@ const submit = () => {
                                 placeholder="Tell us more about your inquiry..."></textarea>
                         </div>
 
+                        <p v-if="Object.keys(form.errors).length" role="alert" class="text-sm text-red-700">{{ Object.values(form.errors)[0] }}</p>
                         <button type="submit" :disabled="form.processing"
                             class="w-full bg-[#1866ed] text-white py-4 px-6 rounded-[12px] font-extrabold text-[16px] hover:bg-blue-700 transition shadow-lg shadow-blue-100">
                             {{ form.processing ? 'Sending...' : 'Send Message' }}

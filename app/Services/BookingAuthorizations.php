@@ -115,6 +115,19 @@ class BookingAuthorizations
         return $this->process($checkout);
     }
 
+    public function cancelPending(Checkout $checkout): Checkout
+    {
+        DB::transaction(function () use ($checkout) {
+            $checkout = Checkout::lockForUpdate()->findOrFail($checkout->id);
+            if ($checkout->status !== Checkout::PENDING_HOST) {
+                throw ValidationException::withMessages(['cancellation' => 'This request is no longer awaiting host confirmation. Refresh to see its current status.']);
+            }
+            $this->release($checkout, 'driver_cancelled');
+        });
+
+        return $this->process($checkout);
+    }
+
     public function resendHostRequest(Checkout $checkout): ?Checkout
     {
         $reopened = DB::transaction(function () use ($checkout): bool {

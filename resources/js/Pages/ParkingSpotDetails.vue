@@ -146,13 +146,10 @@ const serviceFeeAmount = computed(() => {
 });
 const taxAmount = computed(() => (baseCost.value + serviceFeeAmount.value) * 0.13);
 const gatewayFeeAmount = computed(() => (baseCost.value + serviceFeeAmount.value + taxAmount.value) * 0.03);
-// Round up to next dollar for daily bookings
+// Round the final price up to the next whole dollar
 const total = computed(() => {
     const raw = baseCost.value + serviceFeeAmount.value + taxAmount.value + gatewayFeeAmount.value;
-    if (props.type === 'recurring') {
-        return Math.ceil(Number(raw.toFixed(8)));
-    }
-    return raw;
+    return Math.ceil(Number(raw.toFixed(8)));
 });
 
 const formatDateTimeShort = (date) => {

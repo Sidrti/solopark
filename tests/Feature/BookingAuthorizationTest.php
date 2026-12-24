@@ -50,7 +50,7 @@ class BookingAuthorizationTest extends TestCase
         $vehicle = $this->driver->vehicles()->create(['license_plate' => 'TEST 123', 'make_model' => 'Test car']);
         $this->input = [
             'checkout_id' => (string) Str::uuid(), 'spot_id' => $spot->id, 'vehicle_id' => $vehicle->id,
-            'mobile_number' => '(416) 555-0100', 'spaces_count' => 1, 'amount_cents' => 1280,
+            'mobile_number' => '(416) 555-0100', 'spaces_count' => 1, 'amount_cents' => 1300,
             'type' => 'one-time', 'timezone' => 'America/Toronto',
             'start_time' => now()->addHour()->toIso8601String(), 'end_time' => now()->addHours(2)->toIso8601String(),
         ];
@@ -82,7 +82,7 @@ class BookingAuthorizationTest extends TestCase
         $this->post($url, ['decision' => 'no'])->assertRedirect($url);
         $this->assertSame(Checkout::CONFIRMED, $checkout->fresh()->status);
         $this->actingAs($this->driver)->get(route('bookings.show', $booking))->assertInertia(fn ($page) => $page
-            ->where('booking.status', Checkout::CONFIRMED)->where('booking.checkout_total', 12.8)
+            ->where('booking.status', Checkout::CONFIRMED)->where('booking.checkout_total', 13)
             ->where('booking.paid_at', now()->startOfSecond()->toISOString())
             ->where('spot.address', '22 Private Lane, Toronto'));
 
@@ -352,7 +352,7 @@ class BookingAuthorizationTest extends TestCase
     {
         $today = now('America/Toronto');
         $this->input = array_replace($this->input, [
-            'type' => 'monthly', 'amount_cents' => 15131,
+            'type' => 'monthly', 'amount_cents' => 15200,
             'start_time' => null, 'end_time' => null,
             'startDate' => $today->toDateString(), 'endDate' => $today->copy()->addDays(30)->toDateString(),
         ]);
@@ -384,7 +384,7 @@ class BookingAuthorizationTest extends TestCase
             ->where('monthlyTimezone', 'America/Toronto'));
 
         $this->input = array_replace($this->input, $range, [
-            'start_time' => null, 'end_time' => null, 'amount_cents' => 45392,
+            'start_time' => null, 'end_time' => null, 'amount_cents' => 45400,
         ]);
         $checkout = $this->prepare();
         $booking = $checkout->bookings()->sole();
@@ -399,6 +399,31 @@ class BookingAuthorizationTest extends TestCase
             ->where('bookings.0.last_parking_date', '2027-03-12'));
         $this->get($this->hostLink($checkout))->assertInertia(fn ($page) => $page
             ->where('periods.0.end', 'Mar 12, 2027 (through end of day)'));
+    }
+
+    public function test_driver_can_cancel_pending_request_and_release_hold(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $booking = $checkout->bookings()->sole();
+        $this->payments->shouldReceive('retrieve')->once()->andReturn($this->intent('requires_capture'));
+        $this->payments->shouldReceive('cancel')->once()->andReturn($this->intent('canceled'));
+        $this->payments->shouldNotReceive('capture');
+        $this->brevo->shouldReceive('sendEmail')->once()->andReturn(true);
+        $this->actingAs($this->driver)->post(route('bookings.cancel', $booking))->assertRedirect();
+        $this->assertSame(Checkout::CANCELLED, $checkout->fresh()->status);
+        $this->assertSame('driver_cancelled', $checkout->fresh()->release_reason);
+        $this->assertSame(Checkout::CANCELLED, $booking->fresh()->status);
+    }
+
+    public function test_another_driver_cannot_cancel_a_request(): void
+    {
+        $checkout = $this->prepare();
+        $this->expectSms();
+        $this->authorize($checkout);
+        $this->actingAs(User::factory()->create())->post(route('bookings.cancel', $checkout->bookings()->sole()))->assertNotFound();
+        $this->assertSame(Checkout::PENDING_HOST, $checkout->fresh()->status);
     }
 
     private function prepare(): Checkout

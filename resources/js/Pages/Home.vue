@@ -721,16 +721,14 @@ const handleSearch = () => {
                     <details class="group bg-[#f5f8ff] rounded-xl border border-gray-100 overflow-hidden">
                         <summary
                             class="flex items-center justify-between px-6 py-5 cursor-pointer list-none font-semibold text-gray-900 text-sm">
-                            What if the lot is full when I arrive?
+                            What if my reserved parking spot is unavailable when I arrive?
                             <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none"
                                 stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M19 9l-7 7-7-7" />
                             </svg>
                         </summary>
-                        <p class="px-6 pb-5 text-gray-500 text-sm leading-relaxed">This is rare since your spot is
-                            reserved in advance, but if it does happen we'll find you an equivalent alternative nearby
-                            and cover any price difference. Your booking is guaranteed.</p>
+                        <p class="px-6 pb-5 text-gray-500 text-sm leading-relaxed">Please notify us immediately if your reserved parking spot is unavailable. We’ll issue a refund for the unused portion of your booking. You can also search for and book another available parking spot nearby on <a href="https://solopark.ca" class="text-[#1866ed] underline">SoloPark.ca</a>.</p>
                     </details>
                 </div>
             </div>

@@ -513,12 +513,6 @@ const submitListing = () => {
                                 <label for="feat-ev" class="ml-2.5 block text-[15px] font-medium text-gray-700">EV
                                     Charging</label>
                             </div>
-                            <div class="flex items-center">
-                                <input id="feat-disabled" type="checkbox" v-model="form.features.disabledAccess"
-                                    class="h-5 w-5 text-[#1866ed] focus:ring-[#1866ed] border-gray-300 rounded">
-                                <label for="feat-disabled"
-                                    class="ml-2.5 block text-[15px] font-medium text-gray-700">Disabled Access</label>
-                            </div>
                         </div>
                     </div>
                 </div>

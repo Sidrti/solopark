@@ -8,7 +8,7 @@ const props = defineProps({ submissionId: String, confirmation: String, driverEm
 const page = usePage();
 const signedIn = computed(() => !!page.props.auth.user);
 const submitted = ref(!!props.confirmation);
-const form = useForm({ submission_id: props.submissionId, location: '', parking_type: 'daily', start_date: '', start_time: '',
+const form = useForm({ submission_id: props.submissionId, location: '', parking_type: 'daily', vehicle_type: '', start_date: '', start_time: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, budget: '', name: '', email: '', phone: '' });
 const submit = () => form.post(route('parking-requests.store'), {
     preserveScroll: true,
@@ -22,6 +22,7 @@ const submit = () => form.post(route('parking-requests.store'), {
 });
 const fields = computed(() => [
     { key: 'location', label: 'Preferred location or postal code', type: 'text', max: 255 },
+    { key: 'vehicle_type', label: 'Vehicle type (e.g. sedan, SUV, pickup truck)', type: 'text', max: 100 },
     { key: 'start_date', label: 'Required start date', type: 'date' },
     { key: 'start_time', label: 'Required start time (local to you)', type: 'time' },
     { key: 'budget', label: 'Approximate budget (CAD, optional)', type: 'number' },

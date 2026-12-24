@@ -25,6 +25,7 @@ class ParkingRequestResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label('Submitted')->dateTime('M j, Y g:i a')->sortable(),
                 TextColumn::make('details.location')->label('Location')->wrap(),
+                TextColumn::make('details.vehicle_type')->label('Vehicle type')->placeholder('Not provided'),
                 TextColumn::make('details.parking_type')->label('Parking type')->formatStateUsing(fn (string $state) => ucfirst($state)),
                 TextColumn::make('details.start_date')->label('Requested start')
                     ->formatStateUsing(fn (string $state, ParkingRequest $record) => $state.' '.$record->details['start_time'])

@@ -29,6 +29,7 @@ class ParkingRequestController extends Controller
             'submission_id' => 'nullable|uuid',
             'location' => 'required|string|max:255',
             'parking_type' => 'required|in:hourly,daily,overnight,monthly',
+            'vehicle_type' => 'required|string|max:100',
             'start_date' => 'required|date_format:Y-m-d',
             'start_time' => 'required|date_format:H:i',
             'timezone' => 'required|timezone:all_with_bc',

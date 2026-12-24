@@ -70,6 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:10,1')->name('bookings.payment-intent');
     Route::get('/booking-payment-return/{checkout}', [App\Http\Controllers\BookingController::class, 'paymentReturn'])
         ->middleware('throttle:10,1')->name('bookings.payment-return');
+    Route::post('/bookings/{booking}/cancel', [App\Http\Controllers\BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}', [App\Http\Controllers\BookingController::class, 'show'])->name('bookings.show');
 
     // My Listings
