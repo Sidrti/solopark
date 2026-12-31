@@ -65,7 +65,14 @@ const year = new Date().getFullYear();
                 <p>© {{ year }} SoloPark. All rights reserved.</p>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <Link :href="route('terms')" class="footer-link">Terms of Service</Link>
-                    <span class="inline-flex items-center gap-2 text-slate-400"><span aria-hidden="true">🇨🇦</span> Proudly Canadian</span>
+                    <span class="inline-flex items-center gap-2 text-slate-400">
+                        <svg aria-hidden="true" focusable="false" viewBox="0 0 60 30" class="h-3.5 w-7 shrink-0 rounded-[2px]">
+                            <path fill="#fff" d="M0 0h60v30H0z" />
+                            <path fill="#d80621" d="M0 0h15v30H0zM45 0h15v30H45z" />
+                            <path fill="#d80621" d="m30 3 2.1 4.3 1.8-1 0.1 5.2 2.8-1.6-.7 3.6 2.7-.7-1.3 2.1 1.5 1.2-6.6 5.2.4 1.7-2.4-.4.2 4.2h-1.6l.2-4.2-2.4.4.4-1.7-6.6-5.2 1.5-1.2-1.3-2.1 2.7.7-.7-3.6 2.8 1.6.1-5.2 1.8 1z" />
+                        </svg>
+                        Proudly Canadian
+                    </span>
                 </div>
             </div>
         </div>
