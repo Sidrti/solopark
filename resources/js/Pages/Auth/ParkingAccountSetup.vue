@@ -60,7 +60,7 @@ const completeSetup = () => setup.post(props.setupUrl, {
             <p class="text-sm text-gray-600">Enter the email address you used to request parking to get a new setup link.</p>
 
             <div>
-                <InputLabel for="setup-email" value="Email" />
+                <InputLabel for="setup-email" value="Email address" />
                 <TextInput id="setup-email" v-model="resend.email" type="email" class="mt-1 block w-full"
                     required autocomplete="email" />
                 <InputError :message="resend.errors.email" />

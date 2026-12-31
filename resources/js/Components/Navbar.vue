@@ -1,168 +1,210 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { onMounted, onUnmounted, ref } from 'vue';
+import BrandMark from '@/Components/BrandMark.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import logo1 from '../../images/logo1.jpg';
-
-const showingMobileMenu = ref(false);
 
 defineProps({
-    canLogin: {
-        type: Boolean,
-        default: true
-    },
-    canRegister: {
-        type: Boolean,
-        default: true
-    },
-    isSticky: {
-        type: Boolean,
-        default: true
-    },
-    containerClass: {
-        type: String,
-        default: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'
-    }
+    canLogin: { type: Boolean, default: true },
+    canRegister: { type: Boolean, default: true },
+    isSticky: { type: Boolean, default: true },
+    containerClass: { type: String, default: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8' },
+});
+
+const navigation = ref(null);
+const menuButton = ref(null);
+const showingMobileMenu = ref(false);
+const accountLinks = [
+    { name: 'My bookings', routeName: 'bookings.history' },
+    { name: 'My listings', routeName: 'spots.my-listings' },
+    { name: 'Profile', routeName: 'profile.edit' },
+];
+
+const closeMenu = () => { showingMobileMenu.value = false; };
+const closeOnEscape = () => {
+    if (!showingMobileMenu.value) return;
+    closeMenu();
+    menuButton.value?.focus();
+};
+const closeOnOutsideClick = (event) => {
+    if (showingMobileMenu.value && !navigation.value?.contains(event.target)) closeMenu();
+};
+
+let unsubscribe;
+onMounted(() => {
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    unsubscribe = router.on('navigate', closeMenu);
+});
+onUnmounted(() => {
+    document.removeEventListener('pointerdown', closeOnOutsideClick);
+    unsubscribe?.();
 });
 </script>
 
 <template>
-    <nav :class="[isSticky ? 'sticky top-0' : 'flex-shrink-0', 'border-b border-gray-200 bg-white z-50']">
+    <nav ref="navigation" aria-label="Main navigation" @keydown.esc="closeOnEscape"
+        :class="[isSticky ? 'sticky top-0' : 'relative flex-shrink-0', 'z-50 border-b border-[#29415e] bg-[#0a1931] text-white']">
         <div :class="['w-full', containerClass]">
-            <div class="flex justify-between h-20 items-center">
-                <!-- Logo -->
-                <div class="flex-shrink-0 flex items-center">
-                    <Link href="/" class="text-2xl font-extrabold tracking-tighter uppercase text-[#1866ed]">
-                        <img :src="logo1" alt="Logo" style="width: 150px;">
-                    </Link>
-                </div>
+            <div class="flex h-[72px] items-center justify-between gap-2 sm:gap-4">
+                <Link :href="route('home')" aria-label="SoloPark home" class="nav-focus shrink-0 rounded-lg" @click="closeMenu">
+                    <BrandMark :class="{ 'nav-brand-compact': $slots.center }" />
+                </Link>
 
-                <!-- Center Content Slot (e.g., Compact Search) -->
-                <slot name="center" />
-
-                <!-- Desktop Menu -->
-                <div class="hidden md:flex items-center space-x-6 shrink-0">
-
-                    <Link :href="route('list-spot')"
-                        class="hidden lg:block text-[15px] font-bold text-[#1866ed] hover:text-blue-800 transition">List
-                        your spot</Link>
-
-                    <div v-if="canLogin"
-                        class="ml-4 flex items-center space-x-4 border-l pl-6 border-gray-200 whitespace-nowrap">
-                        <template v-if="$page.props.auth?.user">
-                            <div class="relative">
-                                <Dropdown align="right" width="48">
-                                    <template #trigger>
-                                        <span class="inline-flex rounded-md">
-                                            <button type="button"
-                                                class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-[15px] font-semibold text-gray-900 transition duration-150 ease-in-out hover:text-[#1866ed] focus:outline-none">
-                                                {{ $page.props.auth.user.name }}
-
-                                                <svg class="-me-0.5 ms-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    </template>
-
-                                    <template #content>
-                                        <DropdownLink :href="route('bookings.history')">
-                                            My Bookings
-                                        </DropdownLink>
-                                        <DropdownLink :href="route('spots.my-listings')">
-                                            My Listings
-                                        </DropdownLink>
-                                        <DropdownLink :href="route('profile.edit')">
-                                            Profile
-                                        </DropdownLink>
-                                        <DropdownLink :href="route('logout')" method="post" as="button">
-                                            Log Out
-                                        </DropdownLink>
-                                    </template>
-                                </Dropdown>
-                            </div>
-                        </template>
-                        <template v-else>
-                            <Link :href="route('login')"
-                                class="text-[15px] font-semibold text-gray-900 hover:text-[#1866ed] transition flex items-center">
-                                <svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z">
-                                    </path>
-                                </svg>
-                                Log In or Sign Up
-                            </Link>
-                        </template>
+                <slot name="center">
+                    <div class="hidden items-center gap-1 lg:flex">
+                        <a :href="route('home') + '#find-parking'" class="nav-link nav-focus">Find parking</a>
+                        <a :href="route('home') + '#how-it-works'" class="nav-link nav-focus">How it works</a>
+                        <Link :href="route('contact-us')" class="nav-link nav-focus" :aria-current="route().current('contact-us') ? 'page' : undefined">Support</Link>
                     </div>
+                </slot>
+
+                <div :class="[$slots.center ? 'md:flex' : 'lg:flex', 'hidden shrink-0 items-center gap-2']">
+                    <Link :href="route('list-spot')" :class="[$slots.center ? 'hidden lg:inline-flex' : 'inline-flex', 'nav-cta nav-focus']">
+                        List your spot <span aria-hidden="true">→</span>
+                    </Link>
+                    <Dropdown v-if="canLogin && $page.props.auth?.user" align="right" width="48">
+                        <template #trigger>
+                            <button type="button" class="nav-link nav-focus inline-flex max-w-36 items-center gap-2">
+                                <span class="truncate">{{ $page.props.auth.user.name }}</span>
+                                <span aria-hidden="true">⌄</span>
+                            </button>
+                        </template>
+                        <template #content>
+                            <DropdownLink v-for="item in accountLinks" :key="item.routeName" :href="route(item.routeName)">{{ item.name }}</DropdownLink>
+                            <DropdownLink :href="route('logout')" method="post" as="button">Log out</DropdownLink>
+                        </template>
+                    </Dropdown>
+                    <template v-else-if="!$page.props.auth?.user">
+                        <Link v-if="canLogin" :href="route('login')" class="nav-link nav-focus">Log in</Link>
+                        <Link v-if="canRegister" :href="route('register')" :class="[$slots.center ? 'hidden xl:inline-flex' : 'inline-flex', 'nav-secondary nav-focus']">Sign up</Link>
+                    </template>
                 </div>
 
-                <!-- Mobile menu button -->
-                <div class="flex items-center md:hidden ml-auto">
-                    <button @click="showingMobileMenu = !showingMobileMenu" type="button"
-                        class="text-gray-500 hover:text-gray-700 focus:outline-none p-2 rounded-md hover:bg-gray-100 transition">
-                        <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                            <path v-if="!showingMobileMenu" stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                            <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12">
-                            </path>
-                        </svg>
-                    </button>
-                </div>
+                <button ref="menuButton" type="button" :aria-expanded="showingMobileMenu" aria-controls="solopark-mobile-menu"
+                    :class="$slots.center ? 'md:hidden' : 'lg:hidden'"
+                    class="nav-secondary nav-focus inline-flex shrink-0 items-center gap-2"
+                    @click="showingMobileMenu = !showingMobileMenu">
+                    {{ showingMobileMenu ? 'Close' : 'Menu' }}
+                    <span class="menu-glyph" aria-hidden="true"></span>
+                </button>
             </div>
         </div>
 
-        <!-- Mobile Menu -->
-        <div v-show="showingMobileMenu" class="md:hidden border-t border-gray-100 bg-white">
-            <div class="pt-2 pb-3 space-y-1">
-                <ResponsiveNavLink :href="route('home')" :active="route().current('home')">
-                    Home
-                </ResponsiveNavLink>
-                <ResponsiveNavLink :href="route('list-spot')" :active="route().current('list-spot')">
-                    List your spot
-                </ResponsiveNavLink>
-            </div>
+        <div v-show="showingMobileMenu" id="solopark-mobile-menu"
+            :class="$slots.center ? 'md:hidden' : 'lg:hidden'"
+            class="mobile-panel absolute inset-x-0 top-full border-y border-[#29415e] bg-[#101f38] shadow-xl shadow-slate-950/25">
+            <div class="mx-auto max-w-lg px-4 pb-5 pt-2 sm:px-6">
+                <ul class="divide-y divide-[#29415e]">
+                    <li><a :href="route('home') + '#find-parking'" class="mobile-link nav-focus" @click="closeMenu">Find parking <span aria-hidden="true">→</span></a></li>
+                    <li><a :href="route('home') + '#how-it-works'" class="mobile-link nav-focus" @click="closeMenu">How it works <span aria-hidden="true">→</span></a></li>
+                    <li><Link :href="route('contact-us')" class="mobile-link nav-focus" :aria-current="route().current('contact-us') ? 'page' : undefined" @click="closeMenu">Support <span aria-hidden="true">→</span></Link></li>
+                </ul>
+                <Link :href="route('list-spot')" class="nav-cta nav-focus mt-3 flex w-full justify-between" @click="closeMenu">
+                    List your spot <span aria-hidden="true">→</span>
+                </Link>
 
-            <!-- Mobile Auth Links -->
-            <div class="pt-4 pb-1 border-t border-gray-200">
-                <template v-if="$page.props.auth?.user">
-                    <div class="px-4 mb-3">
-                        <div class="text-base font-bold text-gray-900">{{ $page.props.auth.user.name }}</div>
-                        <div class="text-sm font-medium text-gray-500">{{ $page.props.auth.user.email }}</div>
-                    </div>
-                    <div class="space-y-1">
-                        <ResponsiveNavLink :href="route('bookings.history')"
-                            :active="route().current('bookings.history')">
-                            My Bookings
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('spots.my-listings')"
-                            :active="route().current('spots.my-listings')">
-                            My Listings
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('profile.edit')" :active="route().current('profile.edit')">
-                            Profile
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('logout')" method="post" as="button" class="w-full text-left">
-                            Log Out
-                        </ResponsiveNavLink>
-                    </div>
-                </template>
-                <template v-else>
-                    <div class="space-y-1">
-                        <ResponsiveNavLink :href="route('login')">
-                            Log In
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink :href="route('register')">
-                            Sign Up
-                        </ResponsiveNavLink>
-                    </div>
-                </template>
+                <div v-if="$page.props.auth?.user" class="mt-4 border-t border-[#29415e] pt-3">
+                    <p class="mb-1 truncate font-bold text-white">{{ $page.props.auth.user.name }}</p>
+                    <Link v-for="item in accountLinks" :key="item.routeName" :href="route(item.routeName)" class="mobile-link nav-focus" @click="closeMenu">{{ item.name }}</Link>
+                    <Link :href="route('logout')" method="post" as="button" class="mobile-link nav-focus w-full" @click="closeMenu">Log out</Link>
+                </div>
+                <div v-else-if="canLogin || canRegister" class="mt-3 flex gap-3">
+                    <Link v-if="canLogin" :href="route('login')" class="nav-secondary nav-focus flex flex-1 justify-center" @click="closeMenu">Log in</Link>
+                    <Link v-if="canRegister" :href="route('register')" class="nav-secondary nav-focus flex flex-1 justify-center" @click="closeMenu">Sign up</Link>
+                </div>
             </div>
         </div>
     </nav>
 </template>
+
+<style scoped>
+.nav-focus:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.nav-link,
+.nav-cta,
+.nav-secondary {
+    border-radius: 0.65rem;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.nav-link { color: #d9e6f7; }
+
+.nav-link:hover,
+.nav-link[aria-current='page'] {
+    background: #172d4a;
+    color: white;
+}
+
+.nav-cta {
+    align-items: center;
+    gap: 0.5rem;
+    background: #175bd4;
+    color: white;
+}
+
+.nav-cta:hover { background: #246de7; }
+
+.nav-secondary {
+    align-items: center;
+    border: 1px solid #385272;
+    color: white;
+}
+
+.nav-secondary:hover { background: #1c3555; }
+
+.menu-glyph {
+    position: relative;
+    width: 1rem;
+    height: 0.75rem;
+}
+
+.menu-glyph::before,
+.menu-glyph::after {
+    position: absolute;
+    inset-inline: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    content: '';
+}
+
+.menu-glyph::before { top: 2px; }
+.menu-glyph::after { bottom: 2px; }
+
+button[aria-expanded='true'] .menu-glyph::before { top: 5px; transform: rotate(45deg); }
+button[aria-expanded='true'] .menu-glyph::after { bottom: 5px; transform: rotate(-45deg); }
+
+.mobile-panel {
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+}
+
+.mobile-link {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-radius: 0.4rem;
+    color: #e4effd;
+    font-size: 0.95rem;
+    font-weight: 650;
+}
+
+.mobile-link:hover,
+.mobile-link[aria-current='page'],
+.mobile-link span { color: #93c5fd; }
+
+@media (min-width: 768px) and (max-width: 1100px) {
+    .nav-brand-compact :deep(.brand-name) { display: none; }
+}
+</style>

@@ -473,12 +473,12 @@ const updateListing = () => {
                         
                         <!-- Header / Notification -->
                         <h3 class="text-[22px] font-extrabold text-gray-900 mb-3 tracking-tight">
-                            Daily Parking Covers 12 Hours
+                            The daily rate covers 12 hours
                         </h3>
                         
                         <!-- Details Body -->
                         <p class="text-[15px] text-gray-600 leading-relaxed mb-6 px-2 font-medium">
-                            Daily parking goes for <strong>12 hours</strong>. If a driver parks beyond 12 hours (e.g. 12½ or 13 hours), each additional hour will be automatically billed based on your daily rate ($D / 12 per extra hour).
+                            The daily rate covers <strong>12 hours</strong> of parking. If a driver books more than 12 hours per day, each extra hour costs one-twelfth of the daily rate.
                         </p>
                         
                         <div class="bg-blue-50/60 rounded-xl p-3.5 mb-6 text-xs text-[#1866ed] font-semibold text-center border border-blue-100">

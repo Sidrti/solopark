@@ -217,7 +217,7 @@ const submitListing = () => {
 
 <template>
 
-    <Head title="List your parking spot - Solopark" />
+    <Head title="List your parking spot - SoloPark" />
 
     <div
         class="min-h-screen bg-[#f8f9fa] font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20 relative">
@@ -614,7 +614,7 @@ const submitListing = () => {
                         
                         <!-- Details Body -->
                         <p class="text-[15px] text-gray-600 leading-relaxed mb-8 px-2 font-medium">
-                            Solo Park deducts 15% from your listed rate. Payouts are released after 10 days and processed the first week of each month.
+                            SoloPark processes host payouts manually. Contact us for details about deductions and payout timing.
                         </p>
                         
                         <!-- CTA button -->
@@ -657,12 +657,12 @@ const submitListing = () => {
                         
                         <!-- Header / Notification -->
                         <h3 class="text-[22px] font-extrabold text-gray-900 mb-3 tracking-tight">
-                            Daily Parking Covers 12 Hours
+                            The daily rate covers 12 hours
                         </h3>
                         
                         <!-- Details Body -->
                         <p class="text-[15px] text-gray-600 leading-relaxed mb-6 px-2 font-medium">
-                            Daily parking goes for <strong>12 hours</strong>. If a driver parks beyond 12 hours (e.g. 12½ or 13 hours), each additional hour will be automatically billed based on your daily rate ($D / 12 per extra hour).
+                            The daily rate covers <strong>12 hours</strong> of parking. If a driver books more than 12 hours per day, each extra hour costs one-twelfth of the daily rate.
                         </p>
                         
                         <div class="bg-blue-50/60 rounded-xl p-3.5 mb-6 text-xs text-[#1866ed] font-semibold text-center border border-blue-100">

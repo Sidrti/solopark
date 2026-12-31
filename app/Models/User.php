@@ -72,7 +72,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         $html = view('emails.verify_email', ['url' => $url, 'user' => $this])->render();
         (new \App\Services\BrevoService())->sendEmail(
             $this->email,
-            'Verify Email Address - Solopark',
+            'Verify Email Address - SoloPark',
             $html
         );
     }
@@ -95,7 +95,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
         (new \App\Services\BrevoService())->sendEmail(
             $this->email,
-            'Reset Password - Solo Park',
+            'Reset Password - SoloPark',
             $html
         );
     }

@@ -31,7 +31,7 @@ const submit = () => {
 
 <template>
 
-    <Head title="Contact Us - Solopark" />
+    <Head title="Contact Us - SoloPark" />
     <Navbar :can-login="canLogin" :can-register="canRegister" :is-sticky="true" />
 
     <div class="min-h-screen bg-gray-50 pb-20 pt-10">
@@ -51,7 +51,7 @@ const submit = () => {
                                     d="M5 13l4 4L19 7"></path>
                             </svg>
                         </div>
-                        <h2 class="text-xl font-bold text-gray-900 mb-2">Message Sent!</h2>
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">Message sent</h2>
                         <p class="text-gray-600">Thank you for reaching out. Our team will get back to you shortly.</p>
                         <button @click="submitted = false" class="mt-6 text-[#1866ed] font-bold hover:underline">Send
                             another message</button>
@@ -60,13 +60,13 @@ const submit = () => {
                     <form v-else @submit.prevent="submit" class="space-y-6">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">Your Name</label>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Your name</label>
                                 <input v-model="form.name" type="text" required
                                     class="w-full rounded-lg border-gray-300 focus:border-[#1866ed] focus:ring-[#1866ed] h-[50px]"
                                     placeholder="Alex Smith" />
                             </div>
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Email address</label>
                                 <input v-model="form.email" type="email" required
                                     class="w-full rounded-lg border-gray-300 focus:border-[#1866ed] focus:ring-[#1866ed] h-[50px]"
                                     placeholder="alex@example.com" />
@@ -142,7 +142,7 @@ const submit = () => {
                                 </svg>
                             </div>
                             <h3 class="font-bold text-gray-900 text-sm mb-1">Hours</h3>
-                            <p class="text-gray-500 text-xs">Mon-Fri: 9am - 5pm EST</p>
+                            <p class="text-gray-500 text-xs">Monday–Friday, 9 a.m.–5 p.m. ET</p>
                         </div>
                     </div>
                 </div>

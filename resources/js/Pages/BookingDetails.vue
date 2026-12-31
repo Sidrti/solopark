@@ -71,7 +71,7 @@ const mapsLink = computed(() => {
 </script>
 
 <template>
-    <Head title="Booking Details - Solopark" />
+    <Head title="Booking Details - SoloPark" />
 
     <div class="min-h-screen bg-gray-50 font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <!-- Assuming Navbar is available globally or imported correctly -->
@@ -198,7 +198,7 @@ const mapsLink = computed(() => {
                         <hr class="border-gray-200 mb-4">
 
                         <div class="flex justify-between items-center text-xl font-extrabold mb-8">
-                            <span class="text-gray-900">{{ confirmed || booking.status === 'cancelled' ? 'Total paid' : (booking.status === 'awaiting_payment' ? 'Requested authorization' : 'Card hold') }}</span>
+                            <span class="text-gray-900">{{ confirmed ? 'Total paid' : booking.status === 'cancelled' ? 'Not charged' : booking.status === 'release_pending' ? 'Hold release pending' : booking.status === 'awaiting_payment' ? 'Requested authorization' : 'Card hold' }}</span>
                             <span class="text-[#1866ed]">CA${{ Number(booking.status === 'cancelled' ? 0 : (booking.checkout_total ?? booking.total_price)).toFixed(2) }}</span>
                         </div>
                         

@@ -80,7 +80,7 @@ const pastBookings = computed(() => {
 
 <template>
 
-    <Head title="My Listings - Solopark" />
+    <Head title="My Listings - SoloPark" />
 
     <div class="min-h-screen bg-gray-50 font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <Navbar :is-sticky="true" />
@@ -261,8 +261,8 @@ const pastBookings = computed(() => {
                     <div v-if="!selectedSpot.is_approved" class="p-4 border rounded-2xl text-sm"
                         :class="selectedSpot.is_rejected ? 'bg-red-50 border-red-200 text-red-900' : 'bg-amber-50 border-amber-200 text-amber-900'">
                         {{ selectedSpot.is_rejected
-                            ? 'The Solopark team rejected this parking spot. It is unavailable for bookings.'
-                            : 'The Solopark team is reviewing this parking spot. It will be available for bookings once approved.' }}
+                            ? 'The SoloPark team rejected this parking spot. It is unavailable for bookings.'
+                            : 'The SoloPark team is reviewing this parking spot. It will be available for bookings once approved.' }}
                     </div>
 
                     <!-- Stats Grid -->

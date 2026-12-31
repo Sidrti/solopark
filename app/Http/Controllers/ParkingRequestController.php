@@ -73,7 +73,7 @@ class ParkingRequestController extends Controller
 
             if (! $parkingRequest->team_notified_at && $brevo->sendEmail(
                 config('parking.requests_email'),
-                'New parking request - Solo Park',
+                'New parking request - SoloPark',
                 view('emails.parking-request', compact('details', 'parkingRequest'))->render(),
             )) {
                 $parkingRequest->team_notified_at = now();

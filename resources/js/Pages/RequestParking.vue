@@ -65,7 +65,7 @@ const fields = computed(() => [
                         class="w-full rounded-lg border-gray-300 focus:border-blue-600 focus:ring-blue-600" />
                     <p v-if="form.errors[field.key]" class="text-red-600 text-sm">{{ form.errors[field.key] }}</p>
                 </div>
-                <p class="text-sm text-gray-500">Start time zone: {{ form.timezone }}. Your contact details will be used to follow up on this request.</p>
+                <p class="text-sm text-gray-500">Time zone: {{ form.timezone }}. Your contact details will be used to follow up on this request.</p>
                 <p v-if="!signedIn" class="text-sm text-gray-500">If you’re new to SoloPark, we’ll email you a link to set up your account.</p>
                 <p v-if="form.errors.timezone || form.errors.submission" role="alert" class="text-red-600">{{ form.errors.submission || form.errors.timezone }}</p>
                 <button :disabled="form.processing" class="w-full bg-[#1866ed] text-white py-3 rounded-xl font-bold disabled:opacity-50">{{ form.processing ? 'Sending…' : 'Send parking request' }}</button>

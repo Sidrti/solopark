@@ -56,7 +56,7 @@
             </div>
         </div>
         <div class="footer">
-            <p>© 2025 Solopark Canada. All rights reserved.</p>
+            <p>© {{ date('Y') }} SoloPark. All rights reserved.</p>
         </div>
     </div>
 </body>

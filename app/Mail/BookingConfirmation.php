@@ -23,7 +23,7 @@ class BookingConfirmation extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Reservation Confirmed - Solopark',
+            subject: 'Reservation Confirmed - SoloPark',
         );
     }
 

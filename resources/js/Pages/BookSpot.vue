@@ -344,7 +344,7 @@ const baseCost = computed(() => {
 });
 const calculatedServiceFee = computed(() => {
     // Monthly bookings use the configurable monthly markup rate.
-    // Daily (recurring) bookings use Solo Park's 10% service fee.
+    // Daily (recurring) bookings use SoloPark's 10% service fee.
     const rate = props.type === 'monthly'
         ? ((props.serviceFeeMonthlyRate ?? 30) / 100)
         : (props.type === 'recurring' ? 0.10 : ((props.serviceFeeRate ?? 10) / 100));
@@ -366,7 +366,7 @@ const formatDateTimeShort = (date) => {
 </script>
 <template>
 
-    <Head title="Confirm Reservation - Solopark" />
+    <Head title="Request parking - SoloPark" />
 
     <div class="min-h-screen bg-gray-50 font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <Navbar :can-login="canLogin" :can-register="canRegister" :is-sticky="true" />
@@ -384,8 +384,7 @@ const formatDateTimeShort = (date) => {
                 Back to details
             </button>
 
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 mb-8 sm:mb-10">Confirm your
-                reservation</h1>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 mb-8 sm:mb-10">Request parking</h1>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
                 <!-- Left Details Content -->
@@ -416,7 +415,7 @@ const formatDateTimeShort = (date) => {
 
                         <div v-if="isAddingVehicle" class="grid grid-cols-1 sm:grid-cols-2 gap-6 relative">
                             <div>
-                                <label class="block text-[14px] font-bold text-gray-900 mb-2">License Plate</label>
+                                <label class="block text-[14px] font-bold text-gray-900 mb-2">Licence plate</label>
                                 <input type="text" v-model="vehicleForm.license_plate"
                                     class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-[#1866ed] focus:ring-[#1866ed] sm:text-[15px] h-[50px] uppercase placeholder-gray-400"
                                     placeholder="ABC-1234" />
@@ -424,7 +423,7 @@ const formatDateTimeShort = (date) => {
                                     vehicleForm.errors.license_plate }}</p>
                             </div>
                             <div>
-                                <label class="block text-[14px] font-bold text-gray-900 mb-2">Vehicle Make/Model</label>
+                                <label class="block text-[14px] font-bold text-gray-900 mb-2">Vehicle make and model</label>
                                 <input type="text" v-model="vehicleForm.make_model"
                                     class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-[#1866ed] focus:ring-[#1866ed] sm:text-[15px] h-[50px] placeholder-gray-400"
                                     placeholder="Toyota Camry" />
@@ -605,7 +604,7 @@ const formatDateTimeShort = (date) => {
                                     </div>
                                     <div class="flex justify-between items-center text-[11px] text-gray-500 pt-1 border-t border-gray-100">
                                         <span v-if="spot.price_monthly_limited">Monthly limited-hours pricing</span>
-                                    <span v-else>Daily rate covers up to 12 hrs/day</span>
+                                    <span v-else>Daily rate covers up to 12 hours per day</span>
                                         <span v-if="!spot.price_monthly_limited && dailyMinutesPerDay > 720" class="text-[#1866ed] font-bold">+{{ Math.ceil((dailyMinutesPerDay - 720) / 60) }}h overage</span>
                                     </div>
                                 </div>
@@ -657,7 +656,7 @@ const formatDateTimeShort = (date) => {
                             <span class="text-[#1866ed]">CA${{ total.toFixed(2) }}</span>
                         </div>
 
-                        <p class="mb-4 text-sm text-gray-600">Confirmation may take up to 24 hours. The host has two hours to respond, and SoloPark may resend the request during the payment hold. You can cancel while awaiting host confirmation. Your card is charged only if the host confirms; otherwise the hold is released.</p>
+                        <p class="mb-4 text-sm text-gray-600">We’ll place a temporary hold on your card when you submit your request. Confirmation may take up to 24 hours. You can cancel while you’re waiting for the host. We’ll charge your card if the host confirms or release the hold if the request is cancelled, declined, or expires.</p>
 
                         <button @click="confirmBooking" :disabled="isProcessing || !elements"
                             class="w-full flex items-center justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4 disabled:opacity-70 disabled:cursor-not-allowed">
@@ -675,9 +674,8 @@ const formatDateTimeShort = (date) => {
                         </button>
 
                         <p class="text-center text-[12px] text-gray-500 leading-relaxed px-2 font-medium mt-4">
-                            By requesting this reservation, you agree to SoloPark’s <Link :href="route('terms')"
-                                class="underline hover:text-gray-800">Terms of Service</Link> and <a href="#"
-                                class="underline hover:text-gray-800">Privacy Policy</a>.
+                            By submitting this request, you agree to SoloPark’s <Link :href="route('terms')"
+                                class="underline hover:text-gray-800">Terms of Service</Link>.
                         </p>
                     </div>
                 </div>

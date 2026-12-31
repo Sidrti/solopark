@@ -173,7 +173,7 @@ const handleUpdateSearch = () => {
                 return;
             }
             if (diffMins > 1440) {
-                alert('Daily bookings cannot exceed 24 hours per day.');
+                alert('Each daily parking session can last up to 24 hours.');
                 return;
             }
         }
@@ -202,7 +202,7 @@ const formatDateTimeShort = (dateStr) => {
 
 <template>
 
-    <Head title="Search Results - Solopark" />
+    <Head title="Search Results - SoloPark" />
 
     <div
         class="h-screen flex flex-col bg-[#f1f3f5] font-sans text-gray-900 overflow-hidden selection:bg-[#1866ed] selection:text-white">
@@ -259,7 +259,7 @@ const formatDateTimeShort = (dateStr) => {
                             <div class="text-[13px] font-bold text-[#1866ed]">{{ props.startTime }} - {{ props.endTime }}</div>
                         </div>
                         <div class="px-4 py-2 border-gray-200 flex flex-col justify-center h-full min-w-[120px] border-r">
-                            <label class="text-[10px] font-bold text-gray-400 uppercase leading-none mb-1">Weekly Days</label>
+                            <label class="text-[10px] font-bold text-gray-400 uppercase leading-none mb-1">Days of the week</label>
                             <div class="text-[13px] font-bold text-gray-900 truncate max-w-[100px]">{{ props.days }}</div>
                         </div>
                     </div>
@@ -346,17 +346,17 @@ const formatDateTimeShort = (dateStr) => {
                                             </div>
                                         </div>
                                         <div class="text-right shrink-0">
-                                            <div class="text-[18px] font-extrabold text-[#1a1a1a]">CA${{ spot.price }}</div>
+                                            <div class="text-[18px] font-extrabold text-[#1a1a1a]">CA${{ Number(spot.price).toFixed(2) }}</div>
                                             <div class="text-[12px] text-[#1866ed] font-medium underline mt-0.5">Total</div>
                                         </div>
                                     </div>
                                     <div class="flex justify-end mt-2 items-center" v-if="spot.is_active">
                                         <Link :href="route('spot-details', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="text-[14px] font-bold text-[#1866ed] mr-5 hover:text-blue-800 transition-colors">Details</Link>
-                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold py-2 px-6 rounded-[8px] transition-colors">Book Now</Link>
+                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold py-2 px-6 rounded-[8px] transition-colors">Continue to checkout</Link>
                                     </div>
                                     <div class="flex justify-end mt-2 items-center" v-else>
                                         <span class="text-[14px] font-bold text-gray-400 mr-5 cursor-not-allowed">Details</span>
-                                        <span class="bg-gray-300 text-gray-500 text-[14px] font-bold py-2 px-6 rounded-[8px] cursor-not-allowed">Book Now</span>
+                                        <span class="bg-gray-300 text-gray-500 text-[14px] font-bold py-2 px-6 rounded-[8px] cursor-not-allowed">Continue to checkout</span>
                                     </div>
                                 </div>
                             </div>
@@ -424,7 +424,7 @@ const formatDateTimeShort = (dateStr) => {
                                         ? 'bg-gray-200 border border-gray-400 text-gray-500 cursor-not-allowed line-through' 
                                         : 'bg-white border border-gray-300 text-gray-900 cursor-pointer hover:bg-[#1866ed] hover:text-white hover:z-50 hover:border-[#1866ed] hover:scale-110'
                                 ]">
-                                CA${{ Math.floor(spot.price) }}
+                                CA${{ Number(spot.price).toFixed(2) }}
                             </div>
                         </CustomMarker>
                     </GoogleMap>

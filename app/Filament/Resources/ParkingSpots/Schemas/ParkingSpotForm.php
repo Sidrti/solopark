@@ -129,8 +129,8 @@ class ParkingSpotForm
                     ])
                     ->columns(4),
 
-                Section::make('Solopark Service Fees')
-                    ->description('Set the Solopark platform service fee percentages charged to the booker for this parking slot.')
+                Section::make('SoloPark Service Fees')
+                    ->description('Set the SoloPark platform service fee percentages charged to the booker for this parking slot.')
                     ->schema([
                         TextInput::make('service_fee_percentage')
                             ->numeric()

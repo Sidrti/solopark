@@ -18,7 +18,7 @@
         </div>
         <div class="content">
             <p>Hello <strong>{{ $user->name }}</strong>,</p>
-            <p>Welcome to Solopark! Please verify your email address to start booking your parking spots today.</p>
+            <p>Welcome to SoloPark! Please verify your email address to start booking your parking spots today.</p>
 
             <div style="text-align: center; margin: 40px 0;">
                 <a href="{{ $url }}" class="button">Verify Email Address</a>
@@ -30,7 +30,7 @@
             <p>This verification link will expire in 60 minutes.</p>
         </div>
         <div class="footer">
-            <p>© 2025 Solopark Canada. All rights reserved.</p>
+            <p>© {{ date('Y') }} SoloPark. All rights reserved.</p>
         </div>
     </div>
 </body>
