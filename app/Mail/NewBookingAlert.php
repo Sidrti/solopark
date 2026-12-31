@@ -23,7 +23,7 @@ class NewBookingAlert extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New Reservation for your Listing - Solopark',
+            subject: 'New Reservation for your Listing - SoloPark',
         );
     }
 

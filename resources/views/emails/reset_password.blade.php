@@ -18,7 +18,7 @@
         </div>
         <div class="content">
             <p>Hello <strong>{{ $user->name }}</strong>,</p>
-            <p>We received a request to reset your Solo Park password. Use the button below to choose a new password.</p>
+            <p>We received a request to reset your SoloPark password. Use the button below to choose a new password.</p>
 
             <div style="text-align: center; margin: 40px 0;">
                 <a href="{{ $url }}" class="button">Reset Password</a>
@@ -30,7 +30,7 @@
             <p>This link will expire in {{ $expires }} minutes. If you didn't request a password reset, you can ignore this email.</p>
         </div>
         <div class="footer">
-            <p>© {{ date('Y') }} Solo Park Canada. All rights reserved.</p>
+            <p>© {{ date('Y') }} SoloPark. All rights reserved.</p>
         </div>
     </div>
 </body>

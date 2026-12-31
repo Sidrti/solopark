@@ -29,7 +29,7 @@ const formatDateTime = (dateString, timezone = null) => {
 </script>
 
 <template>
-    <Head title="My Bookings - Solopark" />
+    <Head title="My Bookings - SoloPark" />
 
     <div class="min-h-screen bg-gray-50 font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <Navbar :is-sticky="true" />
@@ -86,7 +86,7 @@ const formatDateTime = (dateString, timezone = null) => {
                                         </p>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-[13px] text-gray-400 font-bold uppercase tracking-wider mb-1">{{ booking.status === 'confirmed' || booking.status === 'cancelled' ? 'Paid' : 'Pending' }}</p>
+                                        <p class="text-[13px] text-gray-400 font-bold uppercase tracking-wider mb-1">{{ booking.status === 'confirmed' ? 'Paid' : booking.status === 'cancelled' ? 'Not charged' : booking.status === 'release_pending' ? 'Hold release pending' : 'Card hold' }}</p>
                                         <p class="text-xl font-extrabold text-[#1a1a1a]">CA${{ Number(booking.status === 'cancelled' ? 0 : booking.total_price).toFixed(2) }}</p>
                                     </div>
                                 </div>

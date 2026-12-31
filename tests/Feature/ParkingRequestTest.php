@@ -76,7 +76,7 @@ class ParkingRequestTest extends TestCase
     {
         $payload = $this->payload() + ['submission_id' => (string) Str::uuid()];
         $brevo = $this->mock(BrevoService::class);
-        $brevo->shouldReceive('sendEmail')->twice()->with(config('parking.requests_email'), 'New parking request - Solo Park', \Mockery::type('string'))
+        $brevo->shouldReceive('sendEmail')->twice()->with(config('parking.requests_email'), 'New parking request - SoloPark', \Mockery::type('string'))
             ->andReturn(false, true);
         $brevo->shouldReceive('sendEmail')->once()->with('driver@example.com', 'Finish setting up your SoloPark account', \Mockery::type('string'))
             ->andReturn(true);
@@ -132,7 +132,7 @@ class ParkingRequestTest extends TestCase
         $user = User::factory()->create(['email' => 'driver@example.com']);
         $passwordHash = $user->password;
         $brevo = $this->mock(BrevoService::class);
-        $brevo->shouldReceive('sendEmail')->once()->with(config('parking.requests_email'), 'New parking request - Solo Park', \Mockery::type('string'))->andReturn(true);
+        $brevo->shouldReceive('sendEmail')->once()->with(config('parking.requests_email'), 'New parking request - SoloPark', \Mockery::type('string'))->andReturn(true);
         $brevo->shouldReceive('sendEmail')->once()->with($user->email, 'We received your SoloPark parking request', \Mockery::type('string'))->andReturn(true);
 
         $this->post(route('parking-requests.store'), array_replace($this->payload(), ['email' => 'DRIVER@example.com']))

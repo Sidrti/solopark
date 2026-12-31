@@ -138,7 +138,7 @@ const baseCost = computed(() => {
 
 const serviceFeeAmount = computed(() => {
     // Monthly bookings use the configurable monthly markup rate.
-    // Daily (recurring) bookings use Solo Park's 10% service fee.
+    // Daily (recurring) bookings use SoloPark's 10% service fee.
     const rate = props.type === 'monthly'
         ? ((props.serviceFeeMonthlyRate ?? 30) / 100)
         : (props.type === 'recurring' ? 0.10 : ((props.serviceFeeRate ?? 10) / 100));
@@ -160,11 +160,11 @@ const formatDateTimeShort = (date) => {
 </script>
 <template>
 
-    <Head :title="`${spot.address} - Solopark`" />
+    <Head :title="`${spot.address} - SoloPark`" />
 
     <div class="min-h-screen bg-white font-sans text-gray-900 selection:bg-[#1866ed] selection:text-white pb-20">
         <Navbar :can-login="canLogin" :can-register="canRegister" :is-sticky="true" />
-    <p class="mx-auto max-w-7xl px-6 py-3 text-sm text-gray-600">General area shown. The exact address is provided after successful payment.</p>
+    <p class="mx-auto max-w-7xl px-6 py-3 text-sm text-gray-600">General area shown. You’ll get the exact address after the host confirms and payment is complete.</p>
     <p v-if="type === 'recurring'" class="mx-auto max-w-7xl px-6 py-3 text-sm text-blue-800">Your daily parking hours apply on every booked day. Leave at the end of each session, including overnight stays.</p>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
@@ -203,7 +203,7 @@ const formatDateTimeShort = (date) => {
                     <hr class="border-gray-200">
 
                     <div>
-                        <h2 class="text-2xl font-bold text-gray-900 mb-5">Time Availability</h2>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-5">Availability</h2>
                         <div class="border border-dashed border-gray-300 rounded-xl p-5 sm:p-6 bg-gray-50">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                 <div>
@@ -264,7 +264,7 @@ const formatDateTimeShort = (date) => {
                 <div class="relative">
                     <div class="sticky top-[100px] border border-gray-200 rounded-[20px] shadow-lg p-6 sm:p-8 bg-white">
                         <div class="mb-4">
-                            <span class="text-3xl font-extrabold text-gray-900">CA${{ total.toFixed(0) }}</span>
+                            <span class="text-3xl font-extrabold text-gray-900">CA${{ total.toFixed(2) }}</span>
                             <!-- <span class="text-gray-500 text-[15px] font-medium ml-1">/ hour</span> -->
                         </div>
                         <div class="text-[14px] text-gray-500 mb-6">Includes all service fees and taxes</div>
@@ -335,7 +335,7 @@ const formatDateTimeShort = (date) => {
                                 </div>
                                 <div class="px-3 py-2 bg-blue-50/50 border-t border-gray-200 text-[11px] text-gray-600 flex items-center justify-between">
                                     <span v-if="spot.price_monthly_limited">Monthly limited-hours pricing</span>
-                                    <span v-else>Daily rate covers up to 12 hrs/day</span>
+                                    <span v-else>Daily rate covers up to 12 hours per day</span>
                                     <span v-if="!spot.price_monthly_limited && dailyMinutesPerDay > 720" class="text-[#1866ed] font-bold">+{{ Math.ceil((dailyMinutesPerDay - 720) / 60) }}h overage</span>
                                 </div>
                             </div>
@@ -346,18 +346,18 @@ const formatDateTimeShort = (date) => {
                             <div
                                 class="flex justify-between items-center text-[18px] font-extrabold border-t border-gray-200 pt-4 mt-2">
                                 <span class="text-gray-900">Total (CAD)</span>
-                                <span class="text-[#1866ed]">CA${{ total.toFixed(0) }}</span>
+                                <span class="text-[#1866ed]">CA${{ total.toFixed(2) }}</span>
                             </div>
                         </div>
 
                         <button
                             @click="router.visit(route('spot-book', { id: props.spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, spaces: spacesCount, timezone: props.monthlyTimezone }))"
                             class="w-full flex justify-center py-4 px-4 border border-transparent rounded-[12px] shadow-sm text-[16px] font-extrabold text-white bg-[#1866ed] hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1866ed] transition-colors mb-4">
-                            Book Now
+                            Continue to checkout
                         </button>
 
                         <div class="text-center text-[13px] text-gray-500 font-medium">
-                            You won't be charged yet
+                            Your card is charged after the host confirms.
                         </div>
 
                     </div>

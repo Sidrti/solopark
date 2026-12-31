@@ -9,7 +9,7 @@ const props = defineProps({
 });
 
 const sections = [
-    { id: 'about', label: '1. About Solo Park' },
+    { id: 'about', label: '1. About SoloPark' },
     { id: 'eligibility', label: '2. Eligibility' },
     { id: 'role', label: '3. Platform Role' },
     { id: 'vehicles', label: '4. Permitted Vehicle Types' },
@@ -50,7 +50,7 @@ const scrollToSection = (id) => {
                 <div class="absolute -left-10 -top-10 w-48 h-48 bg-white/10 rounded-full blur-3xl"></div>
                 
                 <div class="max-w-3xl relative z-10">
-                    <h1 class="text-3xl sm:text-5xl font-extrabold mb-4 tracking-tight leading-tight">SOLO PARK TERMS OF SERVICE</h1>
+                    <h1 class="text-3xl sm:text-5xl font-extrabold mb-4 tracking-tight leading-tight">SoloPark Terms of Service</h1>
                     <p class="text-blue-100 font-semibold text-lg flex items-center gap-2">
                         <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -90,10 +90,10 @@ const scrollToSection = (id) => {
                         <!-- Welcome Note -->
                         <div class="bg-blue-50/50 border-l-4 border-[#1866ed] rounded-r-2xl p-6 mb-8 text-gray-700">
                             <p class="font-medium text-[16px]">
-                                Welcome to <a href="https://solopark.ca" class="text-[#1866ed] font-extrabold hover:underline">SoloPark.ca</a>. These Terms of Service govern your access to and use of the Solo Park website, platform, and related services.
+                                Welcome to <a href="https://solopark.ca" class="text-[#1866ed] font-extrabold hover:underline">SoloPark.ca</a>. These Terms of Service govern your access to and use of the SoloPark website, platform, and related services.
                             </p>
                             <p class="font-semibold text-gray-900 mt-3 text-[16px]">
-                                By using Solo Park, you agree to these Terms. If you do not agree, do not use the platform.
+                                By using SoloPark, you agree to these Terms. If you do not agree, do not use the platform.
                             </p>
                         </div>
 
@@ -101,14 +101,14 @@ const scrollToSection = (id) => {
                         <section id="about" class="scroll-mt-28 border-b border-gray-100 pb-8">
                             <h2 class="text-2xl font-extrabold text-gray-900 mb-4 flex items-center gap-3">
                                 <span class="bg-[#1866ed]/10 text-[#1866ed] w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold">1</span>
-                                About Solo Park
+                                About SoloPark
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    Solo Park is an online platform that helps connect people offering parking spaces (“Hosts”) with people looking to reserve parking (“Drivers” or “Users”).
+                                    SoloPark is an online platform that helps connect people offering parking spaces (“Hosts”) with people looking to reserve parking (“Drivers” or “Users”).
                                 </p>
                                 <p class="bg-gray-50 border border-gray-100 rounded-xl p-4 font-medium text-gray-700">
-                                    Solo Park is not the owner, operator, manager, insurer, or custodian of listed parking spaces or vehicles. Solo Park does not guarantee the condition, legality, safety, suitability, availability, or accessibility of any parking space.
+                                    SoloPark is not the owner, operator, manager, insurer, or custodian of listed parking spaces or vehicles. SoloPark does not guarantee the condition, legality, safety, suitability, availability, or accessibility of any parking space.
                                 </p>
                             </div>
                         </section>
@@ -120,7 +120,7 @@ const scrollToSection = (id) => {
                                 Eligibility
                             </h2>
                             <p>
-                                You must be at least 18 years old and able to enter into a legally binding agreement to use Solo Park. By using the platform, you confirm that the information you provide is accurate and up to date.
+                                You must be at least 18 years old and able to enter into a legally binding agreement to use SoloPark. By using the platform, you confirm that the information you provide is accurate and up to date.
                             </p>
                         </section>
 
@@ -131,7 +131,7 @@ const scrollToSection = (id) => {
                                 Platform Role
                             </h2>
                             <p>
-                                Solo Park provides a platform for parking listings, bookings, and payments. Solo Park is not a party to any parking arrangement except as the provider of the platform and payment flow. Hosts are responsible for the spaces they list, and Drivers are responsible for how they use those spaces.
+                                SoloPark provides a platform for parking listings, bookings, and payments. SoloPark is not a party to any parking arrangement except as the provider of the platform and payment flow. Hosts are responsible for the spaces they list, and Drivers are responsible for how they use those spaces.
                             </p>
                         </section>
 
@@ -143,7 +143,7 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    Unless a listing clearly states otherwise, Solo Park is intended for standard personal-use vehicles only. Unless expressly approved by the Host and clearly described in the listing, the following are not permitted:
+                                    Unless a listing clearly states otherwise, SoloPark is intended for standard personal-use vehicles only. Unless expressly approved by the Host and clearly described in the listing, the following are not permitted:
                                 </p>
                                 <div class="bg-amber-50/50 border border-amber-200 rounded-[16px] p-6">
                                     <h3 class="font-bold text-amber-900 mb-3 flex items-center gap-2 text-[15px]">
@@ -301,16 +301,16 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    All bookings made through Solo Park must be paid through the platform unless Solo Park expressly approves another method.
+                                    All bookings made through SoloPark must be paid through the platform unless SoloPark expressly approves another method.
                                 </p>
                                 <p>
-                                    By making a booking, the Driver authorizes Solo Park and its payment processor to charge the applicable amount, including fees and taxes where applicable.
+                                    By making a booking, the Driver authorizes SoloPark and its payment processor to charge the applicable amount, including fees and taxes where applicable.
                                 </p>
                                 <p>
                                     Pricing, billing periods, and renewal terms will be shown at checkout or within the booking flow.
                                 </p>
                                 <p>
-                                    Solo Park may cancel, suspend, refuse, or limit bookings where fraud, payment issues, misuse, risk, or policy violations are suspected.
+                                    SoloPark may cancel, suspend, refuse, or limit bookings where fraud, payment issues, misuse, risk, or policy violations are suspected.
                                 </p>
 
                                 <div class="mt-6 bg-blue-50/30 rounded-[16px] p-6 border border-blue-100/50">
@@ -318,7 +318,7 @@ const scrollToSection = (id) => {
                                     <ul class="space-y-3 text-[14px] text-gray-700">
                                         <li class="flex items-start gap-2.5">
                                             <span class="text-[#1866ed] font-bold mt-0.5">•</span>
-                                            <span>Solo Park applies service fees to bookings made through the platform. These fees may vary depending on the type and duration of the booking.</span>
+                                            <span>SoloPark applies service fees to bookings made through the platform. These fees may vary depending on the type and duration of the booking.</span>
                                         </li>
                                         <li class="flex items-start gap-2.5">
                                             <span class="text-[#1866ed] font-bold mt-0.5">•</span>
@@ -330,7 +330,7 @@ const scrollToSection = (id) => {
                                         </li>
                                         <li class="flex items-start gap-2.5">
                                             <span class="text-[#1866ed] font-bold mt-0.5">•</span>
-                                            <span>Solo Park collects payments from Drivers and facilitates payouts to Hosts.</span>
+                                            <span>SoloPark collects payments from Drivers and facilitates payouts to Hosts.</span>
                                         </li>
                                         <li class="flex items-start gap-2.5">
                                             <span class="text-[#1866ed] font-bold mt-0.5">•</span>
@@ -342,7 +342,7 @@ const scrollToSection = (id) => {
                                         </li>
                                         <li class="flex items-start gap-2.5">
                                             <span class="text-[#1866ed] font-bold mt-0.5">•</span>
-                                            <span>Applicable fees may change from time to time at Solo Park’s discretion.</span>
+                                            <span>Applicable fees may change from time to time at SoloPark’s discretion.</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -357,7 +357,7 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    Cancellations, refunds, extensions, and overstays are subject to Solo Park’s Refund and Cancellation Policy, which forms part of these Terms.
+                                    Cancellations, refunds, extensions, and overstays are subject to SoloPark’s Refund and Cancellation Policy, which forms part of these Terms.
                                 </p>
                                 <p class="bg-red-50/50 border border-red-100 rounded-xl p-4 text-red-950 font-medium">
                                     If a Driver remains in a space beyond the booked period, additional fees, penalties, towing, or other enforcement steps may apply where permitted.
@@ -372,7 +372,7 @@ const scrollToSection = (id) => {
                                 Damage, Theft, and Risk
                             </h2>
                             <div class="space-y-4">
-                                <p>Solo Park is not responsible for:</p>
+                                <p>SoloPark is not responsible for:</p>
                                 <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 border border-gray-100 rounded-[16px] p-6 text-gray-700 font-medium">
                                     <li class="flex items-center gap-2">
                                         <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -436,7 +436,7 @@ const scrollToSection = (id) => {
                                     Hosts are responsible for reporting any damage or incident promptly, with supporting photos and details where possible.
                                 </p>
                                 <p class="font-semibold text-gray-800">
-                                    Solo Park is not an insurer and does not provide vehicle, property, or liability insurance coverage unless expressly stated.
+                                    SoloPark is not an insurer and does not provide vehicle, property, or liability insurance coverage unless expressly stated.
                                 </p>
                             </div>
                         </section>
@@ -454,7 +454,7 @@ const scrollToSection = (id) => {
                                         <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                                         </svg>
-                                        <span>use Solo Park for unlawful purposes</span>
+                                        <span>use SoloPark for unlawful purposes</span>
                                     </li>
                                     <li class="flex items-start gap-3">
                                         <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -484,11 +484,11 @@ const scrollToSection = (id) => {
                                         <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                                         </svg>
-                                        <span>use the platform in a way that creates safety, legal, or reputational risk for Solo Park or others</span>
+                                        <span>use the platform in a way that creates safety, legal, or reputational risk for SoloPark or others</span>
                                     </li>
                                 </ul>
                                 <p class="font-semibold text-gray-800">
-                                    Solo Park may suspend or terminate access for any violation of these Terms.
+                                    SoloPark may suspend or terminate access for any violation of these Terms.
                                 </p>
                             </div>
                         </section>
@@ -500,7 +500,7 @@ const scrollToSection = (id) => {
                                 Account Suspension or Removal
                             </h2>
                             <p>
-                                Solo Park may suspend, restrict, or remove any account, listing, booking, or user at its discretion where necessary to address payment issues, complaints, suspected fraud, safety concerns, repeated late payment, misuse, or legal risk.
+                                SoloPark may suspend, restrict, or remove any account, listing, booking, or user at its discretion where necessary to address payment issues, complaints, suspected fraud, safety concerns, repeated late payment, misuse, or legal risk.
                             </p>
                         </section>
 
@@ -511,7 +511,7 @@ const scrollToSection = (id) => {
                                 Privacy
                             </h2>
                             <p>
-                                Your use of Solo Park is also subject to our Privacy Policy, which explains how personal information is collected, used, stored, and disclosed.
+                                Your use of SoloPark is also subject to our Privacy Policy, which explains how personal information is collected, used, stored, and disclosed.
                             </p>
                         </section>
 
@@ -522,10 +522,10 @@ const scrollToSection = (id) => {
                                 No Warranty
                             </h2>
                             <p>
-                                Solo Park provides the platform on an “as is” and “as available” basis.
+                                SoloPark provides the platform on an “as is” and “as available” basis.
                             </p>
                             <p class="font-semibold text-gray-800">
-                                To the fullest extent permitted by law, Solo Park makes no guarantees or warranties regarding uninterrupted service, listing accuracy, booking success, availability, property condition, or user conduct.
+                                To the fullest extent permitted by law, SoloPark makes no guarantees or warranties regarding uninterrupted service, listing accuracy, booking success, availability, property condition, or user conduct.
                             </p>
                         </section>
 
@@ -537,7 +537,7 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    To the fullest extent permitted by law, Solo Park and its owners, officers, affiliates, contractors, and service providers are not liable for any indirect, incidental, special, consequential, or punitive damages, or for any loss arising out of:
+                                    To the fullest extent permitted by law, SoloPark and its owners, officers, affiliates, contractors, and service providers are not liable for any indirect, incidental, special, consequential, or punitive damages, or for any loss arising out of:
                                 </p>
                                 <ul class="space-y-2 text-[15px] font-medium text-gray-700">
                                     <li class="flex items-center gap-2">
@@ -570,7 +570,7 @@ const scrollToSection = (id) => {
                                     </li>
                                 </ul>
                                 <p class="bg-blue-50/50 border border-blue-100 rounded-xl p-4 font-semibold text-gray-800">
-                                    If Solo Park is found liable for any claim, its total liability will not exceed the amount paid to Solo Park in connection with the booking giving rise to the claim, to the extent permitted by law.
+                                    If SoloPark is found liable for any claim, its total liability will not exceed the amount paid to SoloPark in connection with the booking giving rise to the claim, to the extent permitted by law.
                                 </p>
                             </div>
                         </section>
@@ -583,7 +583,7 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="space-y-4">
                                 <p>
-                                    You agree to indemnify and hold harmless Solo Park and its affiliates, officers, contractors, and representatives from any claims, losses, liabilities, damages, or expenses arising from:
+                                    You agree to indemnify and hold harmless SoloPark and its affiliates, officers, contractors, and representatives from any claims, losses, liabilities, damages, or expenses arising from:
                                 </p>
                                 <ul class="space-y-2 text-[15px] font-medium text-gray-700">
                                     <li class="flex items-center gap-2">
@@ -616,7 +616,7 @@ const scrollToSection = (id) => {
                                 These Terms are governed by the laws of the Province of Ontario and the laws of Canada applicable in Ontario.
                             </p>
                             <p class="font-semibold text-gray-800">
-                                Any dispute arising from these Terms or the use of Solo Park will be subject to the courts of Ontario, unless applicable law requires otherwise.
+                                Any dispute arising from these Terms or the use of SoloPark will be subject to the courts of Ontario, unless applicable law requires otherwise.
                             </p>
                         </section>
 
@@ -627,7 +627,7 @@ const scrollToSection = (id) => {
                                 Changes to These Terms
                             </h2>
                             <p>
-                                Solo Park may update these Terms from time to time. Updated Terms will be posted on the website with a revised effective date. Continued use of the platform after changes are posted means you accept the updated Terms.
+                                SoloPark may update these Terms from time to time. Updated Terms will be posted on the website with a revised effective date. Continued use of the platform after changes are posted means you accept the updated Terms.
                             </p>
                         </section>
 
@@ -639,7 +639,7 @@ const scrollToSection = (id) => {
                             </h2>
                             <div class="bg-blue-50/50 border border-blue-100 rounded-[16px] p-6 space-y-4">
                                 <p class="text-gray-700 font-medium">
-                                    Questions about these Terms can be sent through <a href="https://solopark.ca" class="text-[#1866ed] font-extrabold hover:underline">SoloPark.ca</a> or by contacting Solo Park at:
+                                    Questions about these Terms can be sent through <a href="https://solopark.ca" class="text-[#1866ed] font-extrabold hover:underline">SoloPark.ca</a> or by contacting SoloPark at:
                                 </p>
                                 <a 
                                     href="mailto:contact@solopark.ca" 

@@ -6,7 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title inertia>{{ config('app.name', 'Laravel') }}</title>
+    <title inertia>{{ config('app.name', 'SoloPark') }}</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=1" type="image/x-icon" sizes="16x16 32x32 48x48">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
