@@ -319,20 +319,20 @@ const formatDateTimeShort = (dateStr) => {
                                 class="absolute top-0 left-0 bg-[#1a1a1a] text-white text-[11px] font-bold px-3 py-1 rounded-tl-[12px] rounded-br-[12px] z-10">
                                 {{ spot.badge }}
                             </div>
-                            <div class="flex h-[140px]">
-                                <div class="w-[120px] shrink-0 h-full overflow-hidden">
+                            <div class="flex min-h-[140px]">
+                                <div class="w-[90px] sm:w-[120px] shrink-0 self-stretch overflow-hidden">
                                     <img :src="spot.image"
                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         alt="Parking spot" />
                                 </div>
-                                <div class="flex-1 p-3 flex flex-col justify-between relative">
+                                <div class="min-w-0 flex-1 p-3 flex flex-col justify-between relative">
                                     <div class="flex justify-between items-start">
-                                        <div class="pr-2">
+                                        <div class="min-w-0 pr-2">
                                             <div
                                                 class="text-[14px] font-bold text-gray-900 leading-tight line-clamp-2 max-w-[160px]">
                                                 {{ spot.title }}</div>
 
-                                            <div class="text-[12px] text-gray-500 mt-1 flex items-center">
+                                            <div class="text-[12px] text-gray-500 mt-1 flex flex-wrap items-center">
                                                 <svg class="w-[14px] h-[14px] mr-1" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -350,13 +350,13 @@ const formatDateTimeShort = (dateStr) => {
                                             <div class="text-[12px] text-[#1866ed] font-medium underline mt-0.5">Total</div>
                                         </div>
                                     </div>
-                                    <div class="flex justify-end mt-2 items-center" v-if="spot.is_active">
-                                        <Link :href="route('spot-details', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="text-[14px] font-bold text-[#1866ed] mr-5 hover:text-blue-800 transition-colors">Details</Link>
-                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold py-2 px-6 rounded-[8px] transition-colors">Continue to checkout</Link>
+                                    <div class="flex flex-wrap justify-end gap-x-3 gap-y-2 mt-3 items-center" v-if="spot.is_active">
+                                        <Link :href="route('spot-details', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="text-[14px] font-bold text-[#1866ed] hover:text-blue-800 transition-colors">Details</Link>
+                                        <Link :href="route('spot-book', { id: spot.id, type: props.type, start: props.start, end: props.end, startDate: props.startDate, endDate: props.endDate, startTime: props.startTime, endTime: props.endTime, days: props.days, lat: props.lat, lng: props.lng, timezone: props.monthlyTimezone })" class="max-w-full bg-[#1866ed] hover:bg-blue-700 text-white text-[14px] font-bold leading-5 text-center py-2 px-3 rounded-[8px] transition-colors">Continue to checkout</Link>
                                     </div>
-                                    <div class="flex justify-end mt-2 items-center" v-else>
-                                        <span class="text-[14px] font-bold text-gray-400 mr-5 cursor-not-allowed">Details</span>
-                                        <span class="bg-gray-300 text-gray-500 text-[14px] font-bold py-2 px-6 rounded-[8px] cursor-not-allowed">Continue to checkout</span>
+                                    <div class="flex flex-wrap justify-end gap-x-3 gap-y-2 mt-3 items-center" v-else>
+                                        <span class="text-[14px] font-bold text-gray-400 cursor-not-allowed">Details</span>
+                                        <span class="max-w-full bg-gray-300 text-gray-500 text-[14px] font-bold leading-5 text-center py-2 px-3 rounded-[8px] cursor-not-allowed">Continue to checkout</span>
                                     </div>
                                 </div>
                             </div>
